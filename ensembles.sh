@@ -49,7 +49,7 @@ ensemble0() {
 
 	# Props options
 	t_sources="0 32 64 96"
-	t_sources="0"
+	#t_sources="0"
 	prop_mass="-0.2070"
 	prop_clov="1.170082389372972"
 	prop_mass_label="U${prop_mass}"
@@ -231,8 +231,8 @@ ensemble0() {
 	"
 
 	# Genprops options
-	gprop_t_seps="`seq 8 16`"
-	gprop_t_seps="8 16"
+	gprop_t_seps="`seq 8 2 16`"
+	#gprop_t_seps="8 16"
 	gprop_max_tslices_in_contraction=1
 	gprop_max_mom_in_contraction=1
 	#localpath="/tmp"
@@ -500,12 +500,19 @@ $(
 	redstar_3pt_snkmom_srcmom="$( echo "$redstar_3pt_snkmom_srcmom" | auto_phase_moms )"
 	redstar_disco="nop" # contracting for disco
 	if [ $redstar_op_bases == 1 ]; then
-		redstar_000="NucleonMG1g1MxD0J0S_J1o2_G1g1"
-		redstar_n00="NucleonMG1g1MxD0J0S_J1o2_H1o2D4E1"
-		redstar_nn0="NucleonMG1g1MxD0J0S_J1o2_H1o2D2E"
-		redstar_nnn="NucleonMG1g1MxD0J0S_J1o2_H1o2D3E1"
-		redstar_nm0="NucleonMG1g1MxD0J0S_J1o2_H1o2C4nm0E"
-		redstar_nnm="NucleonMG1g1MxD0J0S_J1o2_H1o2C4nnmE"
+		redstar_000_gpd="NucleonMG1g1MxD0J0S_J1o2_G1g1"
+		redstar_n00_gpd="NucleonMG1g1MxD0J0S_J1o2_H1o2D4E1"
+		redstar_nn0_gpd="NucleonMG1g1MxD0J0S_J1o2_H1o2D2E"
+		redstar_nnn_gpd="NucleonMG1g1MxD0J0S_J1o2_H1o2D3E1"
+		redstar_nm0_gpd="NucleonMG1g1MxD0J0S_J1o2_H1o2C4nm0E"
+		redstar_nnm_gpd="NucleonMG1g1MxD0J0S_J1o2_H1o2C4nnmE"
+
+		redstar_000_pdf="NucleonMG1g1MxD0J0S_J1o2_G1g1"
+		redstar_n00_pdf="NucleonMG1g1MxD0J0S_J1o2_H1o2D4E1 NucleonMG1g1MxD2J1M_J1o2_H1o2D4E1 NucleonMHg1SxD2J1M_J1o2_H1o2D4E1 NucleonMHg1SxD1J1M_J3o2_H1o2D4E1"
+		redstar_nn0_pdf="NucleonMG1g1MxD0J0S_J1o2_H1o2D2E"
+		redstar_nnn_pdf="NucleonMG1g1MxD0J0S_J1o2_H1o2D3E1"
+		redstar_nm0_pdf="NucleonMG1g1MxD0J0S_J1o2_H1o2C4nm0E"
+		redstar_nnm_pdf="NucleonMG1g1MxD0J0S_J1o2_H1o2C4nnmE"
 	elif [ $redstar_op_bases == 3 ]; then
 		redstar_000="NucleonMG1g1MxD0J0S_J1o2_G1g1 NucleonMG1g1MxD2J1M_J1o2_G1g1 NucleonMHg1SxD2J1M_J1o2_G1g1"
 		redstar_n00="NucleonMG1g1MxD0J0S_J1o2_H1o2D4E1 NucleonMG1g1MxD2J1M_J1o2_H1o2D4E1 NucleonMHg1SxD2J1M_J1o2_H1o2D4E1"
@@ -578,12 +585,12 @@ $(
 		prefix_path_extra="_2pt-disco"
 		echo "${confspath}/${confsprefix}/corr/${prefix_path}${prefix_path_extra}/corr_pack_cfg_${cfg}.tar.gz"
 	}
-	redstar_max_vecs_baryons=4
-	redstar_max_mom_baryon=1
+	redstar_max_vecs_baryons=8
+	redstar_max_mom_baryon=10000
 	redstar_max_tslides_baryon=4
-	redstar_minutes=30
+	redstar_minutes=240
 	redstar_slurm_nodes="6"
-	redstar_chroma_minutes="30"
+	redstar_chroma_minutes="60"
 	redstar_chroma_geometry="2 2 3 4"
 	redstar_transfer_back=nop
 
@@ -595,10 +602,10 @@ $(
 #
 
 chromaform="$HOME/work/chromaform"
-chroma="$chromaform/install/chroma-quda-qdp-jit-double-nd4-cmake-redstardl-superbblas-hip/bin/chroma"
-chroma_extra_args="-pool-max-alloc 0 -pool-max-alignment 512 -temp-files-path=/dev/shm"
+chroma="$chromaform/install/chroma-sp-quda-qdp-jit-double-nd4-cmake-redstardl-superbblas-hip-next/bin/chroma"
+chroma_extra_args="-pool-max-alloc 0 -pool-max-alignment 512 -temp-files-path /tmp"
 
-redstar="$chromaform/install-here/redstar-colorvec-hadron-cpu-adat-superbblas"
+redstar="$chromaform/install/redstar-colorvec-hadron-cpu-adat-superbblas"
 redstar_corr_graph="$redstar/bin/redstar_corr_graph"
 redstar_npt="$redstar/bin/redstar_npt"
 
@@ -629,7 +636,7 @@ export SLURM_CPU_BIND=\"cores\"
 export SB_MPI_GPU=0
 export SB_CACHEGB_CPU=5
 #export SB_CACHEGB_GPU=60
-export REDSTAR_SB_MEM_GB=8
+export REDSTAR_SB_MEM_GB=16
 export MPICH_GPU_SUPPORT_ENABLED=1
 #export SB_MPI_NONBLOCK=0
 #export SB_NUM_GPUS_ON_NODE=1
@@ -648,7 +655,7 @@ ulimit -c 0
 BASH_INVOCATION_OPTIONS=
 srun_aggregate=nop
 max_jobs=25 # maximum jobs to be launched
-max_minutes=30 # maximum hours for a single job
+max_minutes=60 # maximum hours for a single job
 slurm_max_bundled_jobs=20000 # maximum bundled jobs in a slurm job
 
 #

@@ -40,8 +40,16 @@ insertion_mom() {
 	done
 }
 
+pdf_or_gpd() {
+	if [ $(( ( $1 == $4 ) && ( $2 == $5 ) && ( $3 == $6 ) )) != 0 ] ; then
+		echo pdf
+	else
+		echo gpd
+	fi
+}
+
 get_ops() {
-	varname="redstar_`mom_letters $@`"
+	varname="redstar_`mom_letters $1 $2 $3`_`pdf_or_gpd $4 $5 $6 $7 $8 $9`"
 	echo "${!varname}"
 }
 
@@ -86,8 +94,8 @@ npoint_2pt() {
 	local momi="$2"
 	local phasej="$3"
 	local momj="$4"
-	for operatori in $( get_ops $momi ) ; do
-		for operatorj in $( get_ops $momj ) ; do
+	for operatori in $( get_ops $momi $momi $momj ) ; do
+		for operatorj in $( get_ops $momj $momi $momj ) ; do
 			echo "
         <elem>
            <NPoint>
@@ -157,10 +165,10 @@ npoint_2pt() {
 npoint_3pt() {
 	local phasingi="$1"
 	local momi="$2"
-	local operatorsi="$( get_ops $momi )"
+	local operatorsi="$( get_ops $momi $momi $momj )"
 	local phasingj="$3"
 	local momj="$4"
-	local operatorsj="$( get_ops $momj )"
+	local operatorsj="$( get_ops $momj $momi $momj )"
 	local momk="$( insertion_mom $momi $momj )"
 	local operatorsk="$5"
 	local t_seps="$6"
@@ -524,6 +532,7 @@ for ens in $ensembles; do
 				do_corr_fun="yes"
 				[ -f ${corr_graph_bin}.ops ] && [ "$( echo `cat ${corr_graph_bin}.ops` )" == "$( echo $insert_op_mom_combos )" ] && do_corr_fun="nop"
 				if [ $do_corr_fun == yes ] ; then
+					corr_graph "${corr_graph_bin}" "none" "-1" "${tsep_group}" $insert_op_mom_combos > ${corr_graph_bin}.xml
 					cat << EOF > ${corr_graph_bin}.sh
 $slurm_sbatch_prologue
 #SBATCH -o ${output}0
@@ -533,6 +542,8 @@ $slurm_sbatch_prologue
 
 environ() {
 	$slurm_script_prologue
+# redstar does not go well with threads...
+export OMP_NUM_THREADS=1
 }
 
 run() {
@@ -541,12 +552,14 @@ run() {
 	mkdir -p \$tmp_runpath
 	cd \$tmp_runpath
 	rm -f ${corr_graph_bin}
-	cat << EOFeof > corr_graph.xml
-$( corr_graph "${corr_graph_bin}" "none" "-1" "${tsep_group}" $insert_op_mom_combos )
-EOFeof
 	echo Starting $redstar_corr_graph corr_graph.xml output_xml > $output
-	$redstar_corr_graph corr_graph.xml output_xml &>> $output
+	$redstar_corr_graph ${corr_graph_bin}.xml output_xml &>> $output
 	rm -r \$tmp_runpath
+}
+
+all() {
+	environ
+	run
 }
 
 check() {
@@ -567,7 +580,7 @@ class() {
 
 globus() { echo -n; }
 
-eval "\${1:-run}"
+eval "\${1:-all}"
 EOF
 					echo $insert_op_mom_combos > ${corr_graph_bin}.ops
 					rm -f ${corr_graph_bin}

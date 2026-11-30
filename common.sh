@@ -149,10 +149,12 @@ word_moms_filtered_by_phases() {
 	get_all_corr | while read l ; do
 		for phase in $@ ; do
 			if [ $(num_args $l ) -gt 0 -a $( mom_word $( get_phase_from_corr_line $l ) ) == $phase ] ; then
-				 echo $( mom_word_esp $l )
+				echo $phase $( mom_word $( get_mom_trans_from_corr_line $l ) ) $( mom_word_esp $l )
 			fi
 		done
-	done | sort -u
+	done | sort -u | while read phase mom_trans mom ; do
+		echo $mom
+	done
 }
 
 # Return the pair of phases for a given list of words representing lines returned by `get_all_corr`
@@ -203,6 +205,10 @@ get_sink() {
 # Return the source from a give pair of momenta/phases
 get_source() {
 	echo $4 $5 $6
+}
+
+get_mom_trans_from_corr_line() {
+	mom_fly $( get_mom_from_corr_line $@ )
 }
 
 # shuffle_t_source cfg [t_size t_source]
