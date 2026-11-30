@@ -184,6 +184,35 @@ get_corr_lines() {
 	done
 }
 
+# pdf_or_gpd momx0 momy0 momz0 momx1 momy1 momz1
+# Return pdf if the sink and source momenta are equal, and gpd otherwise
+pdf_or_gpd() {
+	if [ $(( ( $1 == $4 ) && ( $2 == $5 ) && ( $3 == $6 ) )) != 0 ] ; then
+		echo pdf
+	else
+		echo gpd
+	fi
+}
+
+# filter_moms_by_kind kind words...
+# Return the words (as returned by `word_moms_filtered_by_phases`) whose
+# sink/source momenta are of the given kind, pdf or gpd (see `pdf_or_gpd`)
+filter_moms_by_kind() {
+	local kind="$1"
+	local w
+	shift
+	for w in "$@" ; do
+		[ "$( pdf_or_gpd $( get_mom_from_corr_line ${w//\~/ } ) )" == "$kind" ] && echo $w
+	done
+}
+
+# pdf_gpd_mom_leader words...
+# Return the first momentum word (pdfs first, then gpds) among words returned by `word_moms_filtered_by_phases`.
+# It names the single redstar chroma task and its corr file for a phase and tsep group
+pdf_gpd_mom_leader() {
+	take_first $( filter_moms_by_kind pdf "$@" ) $( filter_moms_by_kind gpd "$@" )
+}
+
 auto_phase_moms() {
 	while read l ; do
 		[ $( num_args $l ) != 6 ] && continue

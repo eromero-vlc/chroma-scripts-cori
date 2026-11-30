@@ -40,14 +40,6 @@ insertion_mom() {
 	done
 }
 
-pdf_or_gpd() {
-	if [ $(( ( $1 == $4 ) && ( $2 == $5 ) && ( $3 == $6 ) )) != 0 ] ; then
-		echo pdf
-	else
-		echo gpd
-	fi
-}
-
 get_ops() {
 	varname="redstar_`mom_letters $1 $2 $3`_`pdf_or_gpd $4 $5 $6 $7 $8 $9`"
 	echo "${!varname}"
@@ -521,9 +513,15 @@ for ens in $ensembles; do
 
 	k_split $max_phases_per_job $phase_groups | while read phase_group ; do
 	phase_leader="`take_first $phase_group`"
+	phase_moms="$( word_moms_filtered_by_phases $phase_group )"
 	k_split $max_tseps_per_job $tsep_groups | while read tsep_group ; do
 		tsep_leader="`take_first $tsep_group`"
-		k_split $max_moms_per_job $( word_moms_filtered_by_phases $phase_group ) | while read this_all_moms ; do
+		# Create a corr_graph job for each group of up to max_corr_per_job correlation functions,
+		# with pdf and gpd momenta in different groups, and collect the names of all
+		# corr_graph.bin files for the single chroma task below
+		corr_graph_bins="$(
+		for mom_kind in pdf gpd ; do
+		k_split $max_moms_per_job $( filter_moms_by_kind $mom_kind $phase_moms ) | while read this_all_moms ; do
 			mom_leader="`take_first $this_all_moms`"
 			combo_line=0
 			k_split $max_corr_per_job $( get_corr_lines $this_all_moms ) | while read insert_op_mom_combos ; do
@@ -585,18 +583,30 @@ EOF
 					echo $insert_op_mom_combos > ${corr_graph_bin}.ops
 					rm -f ${corr_graph_bin}
 				fi
-				t_source="@T_SOURCE"
-				t_origin="@T_ORIGIN"
-				corr_file="`mom="${mom_leader//_/ }" insertion_op=${combo_line} tsep=$tsep_leader corr_file_name`"
-				mkdir -p `dirname ${corr_file}`
-				prefix="insop${combo_line}_mf${mom_leader}_tsep${tsep_leader}"
-				job_runpath="$PWD/${tag}/conf_${cfg}"
-				output="$job_runpath/redstar_${prefix}_t${t_source}.out"
-				xml="$job_runpath/redstar_${prefix}_t${t_source}.sh.xml"
-				redstar_sh="redstar_${prefix}.sh.template"
-				echo ${redstar_sh} >> ${redstar_files}
-				echo creating $redstar_sh $redstar_chroma_minutes
-				cat << EOF > $template_runpath/${redstar_sh}
+				echo ${corr_graph_bin}
+				combo_line="$(( combo_line+1 ))"
+			done # insert_op_mom_combos
+		done # this_all_moms
+		done # mom_kind
+		)"
+		corr_graph_bins="$( echo $corr_graph_bins )"
+		[ -z "$corr_graph_bins" ] && continue
+
+		# Single chroma task processing all corr_graph.bin files (pdfs and gpds) of this phase and tsep group;
+		# the first momentum (pdfs first, then gpds) names the task and the corr file
+		mom_leader="`pdf_gpd_mom_leader $phase_moms`"
+		t_source="@T_SOURCE"
+		t_origin="@T_ORIGIN"
+		corr_file="`mom="${mom_leader//_/ }" insertion_op=0 tsep=$tsep_leader corr_file_name`"
+		mkdir -p `dirname ${corr_file}`
+		prefix="insop0_mf${mom_leader}_tsep${tsep_leader}"
+		job_runpath="$PWD/${tag}/conf_${cfg}"
+		output="$job_runpath/redstar_${prefix}_t${t_source}.out"
+		xml="$job_runpath/redstar_${prefix}_t${t_source}.sh.xml"
+		redstar_sh="redstar_${prefix}.sh.template"
+		echo ${redstar_sh} >> ${redstar_files}
+		echo creating $redstar_sh $redstar_chroma_minutes
+		cat << EOF > $template_runpath/${redstar_sh}
 $slurm_sbatch_prologue
 #SBATCH -o ${output}0
 #SBATCH -t $redstar_chroma_minutes
@@ -609,7 +619,7 @@ environ() {
 
 xml() {
 	cat << EOFeof
-$( chroma_corr_task "${corr_graph_bin}" "${corr_file}" "\$(( (@T_ORIGIN+@T_SOURCE)%$t_size ))" )
+$( chroma_corr_task "${corr_graph_bins}" "${corr_file}" "\$(( (@T_ORIGIN+@T_SOURCE)%$t_size ))" )
 EOFeof
 }
 
@@ -637,7 +647,7 @@ check() {
 }
 
 deps() {
-	echo ${corr_graph_bin}
+	echo ${corr_graph_bins}
 }
 
 outs() {
@@ -659,10 +669,6 @@ class() {
 
 eval "\$@"
 EOF
-
-				combo_line="$(( combo_line+1 ))"
-			done # insert_op_mom_combos
-		done # this_all_moms
 	done # tsep_group
 	done # phase_group
 

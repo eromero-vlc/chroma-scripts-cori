@@ -39,16 +39,14 @@ for ens in $ensembles; do
 	t_source="@SRC"
 	k_split $max_phases_per_job $phase_groups | while read phase_group ; do
 	phase_leader="`take_first $phase_group`"
+	phase_moms="$( word_moms_filtered_by_phases $phase_group )"
 	k_split $max_tseps_per_job $tsep_groups | while read tsep_group ; do
 		tsep_leader="`take_first $tsep_group`"
-		k_split $max_moms_per_job $( word_moms_filtered_by_phases $phase_group ) | while read this_all_moms ; do
-			mom_leader="`take_first $this_all_moms`"
-			combo_line=0
-			k_split $max_corr_per_job $( get_corr_lines $this_all_moms ) | while read insert_op_mom_combos ; do
-				mom="${mom_leader//_/ }" insertion_op=${combo_line} tsep=$tsep_leader corr_file_name
-				combo_line="$(( combo_line+1 ))"
-			done # insert_op_mom_combos
-		done # this_all_moms
+		# create_redstar.sh runs a single chroma task (one corr file) for all corr graphs,
+		# pdfs and gpds, of this phase and tsep group
+		mom_leader="`pdf_gpd_mom_leader $phase_moms`"
+		[ -z "$mom_leader" ] && continue
+		mom="${mom_leader//_/ }" insertion_op=0 tsep=$tsep_leader corr_file_name
 	done # tsep_group
 	done > $redstar_files # phase_group
 
