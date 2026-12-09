@@ -311,7 +311,7 @@ corr_graph() {
 						npoint_2pt "$phasei" "$momi" "$phasej" "$momj"
 					fi
 				done
-			else
+			elif [ $do_2pt_together_with_3pt == yes -o "$tseps" != $do_2pt_on_tsep_group ] ; then
 				npoint_3pt "$phasei" "$momi" "$phasej" "$momj" "$insertion_op" "$tseps" "$redstar_insertion_disps"
 			fi
 		done
@@ -414,7 +414,7 @@ chroma_corr_task() {
           <ensemble>${confsname}</ensemble>
           <max_vecs_in_contraction_for_baryons>${redstar_max_vecs_baryons}</max_vecs_in_contraction_for_baryons>
           <max_moms_in_contraction_for_baryons>${redstar_max_mom_baryon}</max_moms_in_contraction_for_baryons>
-          <max_invert_cache_items>${redstar_invert_max_cache}</max_invert_cache_items>
+          <max_invert_cache_items>${use_redstar_invert_max_cache}</max_invert_cache_items>
           <max_rhs>${prop_max_rhs}</max_rhs>
           <flavor_to_mass>
             <elem>
@@ -515,9 +515,7 @@ for ens in $ensembles; do
 	k_split $max_phases_per_job $phase_groups | while read phase_group ; do
 	phase_leader="`take_first $phase_group`"
 	phase_moms="$( word_moms_filtered_by_phases $phase_group )"
-	echo pdf=$( filter_moms_by_kind pdf $phase_moms )
-	echo gpd=$( filter_moms_by_kind gpd $phase_moms )
-	k_split $max_tseps_per_job $tsep_groups | while read tsep_group ; do
+	get_t_seps | while read tsep_group ; do
 		tsep_leader="`take_first $tsep_group`"
 		# Create a corr_graph job for each group of up to max_corr_per_job correlation functions,
 		# with pdf and gpd momenta in different groups, and collect the names of all
@@ -597,6 +595,34 @@ EOF
 		corr_graph_bins="$( echo $corr_graph_bins )"
 		[ -z "$corr_graph_bins" ] && continue
 
+		# Deciding the maximum cache
+		if [ x${redstar_invert_max_cache} == x ] ; then
+			if [ ${redstar_3pt} != yes -o "${tsep_group}" == ${do_2pt_on_tsep_group} ] ; then
+				if [ ${redstar_ops_with_upper_spiners} != yes ] ; then
+					use_redstar_invert_max_cache=1
+				else
+					use_redstar_invert_max_cache=2
+				fi
+			else
+				if [ ${redstar_ops_with_upper_spiners} != yes ] ; then
+					use_redstar_invert_max_cache=2
+				else
+					use_redstar_invert_max_cache=4
+				fi
+			fi
+		else
+			use_redstar_invert_max_cache="${redstar_invert_max_cache}"
+		fi
+
+		# Deciding the class
+		if [ ${redstar_3pt} != yes -o "${tsep_group}" == ${do_2pt_on_tsep_group} ] ; then
+			redstar_class=b0
+			redstar_max_mem_for_contractions="${redstar_max_mem_for_2pt_contractions_in_GiB}"
+		else
+			redstar_class=b1
+			redstar_max_mem_for_contractions="${redstar_max_mem_for_3pt_contractions_in_GiB}"
+		fi
+
 		# Single chroma task processing all corr_graph.bin files (pdfs and gpds) of this phase and tsep group;
 		# the first momentum (pdfs first, then gpds) names the task and the corr file
 		mom_leader="`pdf_gpd_mom_leader $phase_moms`"
@@ -637,10 +663,12 @@ pre() {
 run() {
 	environ
 	pre
+	export REDSTAR_SB_MEM_GB=${redstar_max_mem_for_contractions}
 	$( my_srun $output $chroma -i $xml -geom $redstar_chroma_geometry $chroma_extra_args )
 }
 
 run_list() {
+	export REDSTAR_SB_MEM_GB=${redstar_max_mem_for_contractions}
 	num_lines="\$( cat \$1 | wc -l )"
 	srun -N \$(( num_lines*$redstar_slurm_nodes )) $chroma -ilp \$1 -geom $redstar_chroma_geometry -replicas \$num_lines  $chroma_extra_args
 }
@@ -665,7 +693,7 @@ output() {
 
 class() {
 	# class max_minutes nodes jobs_per_node max_concurrent_jobs
-	echo b $redstar_chroma_minutes $redstar_slurm_nodes 1 0
+	echo $redstar_class $redstar_chroma_minutes $redstar_slurm_nodes 1 0
 }
 
 #globus() {
