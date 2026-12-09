@@ -15,7 +15,9 @@ ensemble0() {
 	#run_redstar="nop"
 
 	onthefly_chroma_minutes=120
-	max_moms_per_job=2000
+	max_pdf_moms_per_job=4
+	max_gpd_moms_per_job=2000
+	max_gpd_moms_per_job=64
 	max_corr_per_job=100000
 	max_phases_per_job=1
 	max_tseps_per_job=1
@@ -232,7 +234,7 @@ ensemble0() {
 
 	# Genprops options
 	gprop_t_seps="`seq 8 2 16`"
-	#gprop_t_seps="8 16"
+	gprop_t_seps="8 16"
 	gprop_max_tslices_in_contraction=1
 	gprop_max_mom_in_contraction=1
 	#localpath="/tmp"
@@ -508,11 +510,15 @@ $(
 		redstar_nnm_gpd="NucleonMG1g1MxD0J0S_J1o2_H1o2C4nnmE"
 
 		redstar_000_pdf="NucleonMG1g1MxD0J0S_J1o2_G1g1"
+		redstar_000_pdf="NucleonMG1g1MxD0J0S_J1o2_G1g1 NucleonMG1g1MxD2J1M_J1o2_G1g1 NucleonMHg1SxD2J1M_J1o2_G1g1 NucleonMG1u3MxD0J0S_J1o2_G1u1"
 		redstar_n00_pdf="NucleonMG1g1MxD0J0S_J1o2_H1o2D4E1 NucleonMG1g1MxD2J1M_J1o2_H1o2D4E1 NucleonMHg1SxD2J1M_J1o2_H1o2D4E1 NucleonMHg1SxD1J1M_J3o2_H1o2D4E1"
 		redstar_nn0_pdf="NucleonMG1g1MxD0J0S_J1o2_H1o2D2E"
 		redstar_nnn_pdf="NucleonMG1g1MxD0J0S_J1o2_H1o2D3E1"
 		redstar_nm0_pdf="NucleonMG1g1MxD0J0S_J1o2_H1o2C4nm0E"
 		redstar_nnm_pdf="NucleonMG1g1MxD0J0S_J1o2_H1o2C4nnmE"
+
+		redstar_invert_max_cache=3
+		redstar_invert_max_cache=4
 	elif [ $redstar_op_bases == 3 ]; then
 		redstar_000="NucleonMG1g1MxD0J0S_J1o2_G1g1 NucleonMG1g1MxD2J1M_J1o2_G1g1 NucleonMHg1SxD2J1M_J1o2_G1g1"
 		redstar_n00="NucleonMG1g1MxD0J0S_J1o2_H1o2D4E1 NucleonMG1g1MxD2J1M_J1o2_H1o2D4E1 NucleonMHg1SxD2J1M_J1o2_H1o2D4E1"
@@ -520,6 +526,8 @@ $(
 		redstar_nnn="NucleonMG1g1MxD0J0S_J1o2_H1o2D3E1 NucleonMG1g1MxD2J1M_J1o2_H1o2D3E1 NucleonMHg1SxD2J1M_J1o2_H1o2D3E1"
 		redstar_nm0="NucleonMG1g1MxD0J0S_J1o2_H1o2C4nm0E NucleonMG1g1MxD2J1M_J1o2_H1o2C4nm0E NucleonMHg1SxD2J1M_J1o2_H1o2C4nm0E"
 		redstar_nnm="NucleonMG1g1MxD0J0S_J1o2_H1o2C4nnmE NucleonMG1g1MxD2J1M_J1o2_H1o2C4nnmE NucleonMHg1SxD2J1M_J1o2_H1o2C4nnmE"
+
+		redstar_invert_max_cache=4
 	else
 		redstar_000="NucleonMG1g1MxD0J0S_J1o2_G1g1 NucleonMG1g1MxD2J0M_J1o2_G1g1 NucleonMG1g1MxD2J0S_J1o2_G1g1 NucleonMG1g1MxD2J1A_J1o2_G1g1 NucleonMG1g1MxD2J1M_J1o2_G1g1 NucleonMG1g2MxD0J0S_J1o2_G1g1 NucleonMG1g3MxD0J0S_J1o2_G1g1 NucleonMG1u1MxD0J0S_J1o2_G1u1 NucleonMG1u2MxD0J0S_J1o2_G1u1 NucleonMG1u3MxD0J0S_J1o2_G1u1 NucleonMHg1MxD0J0S_J3o2_Hg1 NucleonMHg1SxD2J1M_J1o2_G1g1 NucleonMHg1SxD2J2M_J1o2_G1g1 NucleonMHu1MxD0J0S_J3o2_Hu1"
 		redstar_n00="NucleonMG1g1MxD0J0S_J1o2_H1o2D4E1 NucleonMG1g1MxD1J1M_J1o2_H1o2D4E1 NucleonMG1g1MxD1J1M_J3o2_H1o2D4E1 NucleonMG1g1MxD2J0M_J1o2_H1o2D4E1 NucleonMG1g1MxD2J1A_J1o2_H1o2D4E1 NucleonMG1g1MxD2J1M_J1o2_H1o2D4E1 NucleonMG1g1MxD2J2M_J3o2_H1o2D4E1 NucleonMG1g1MxD2J2S_J3o2_H1o2D4E1 NucleonMG1g1MxD2J2S_J5o2_H1o2D4E1 NucleonMG1g2MxD0J0S_J1o2_H1o2D4E1 NucleonMG1g3MxD0J0S_J1o2_H1o2D4E1 NucleonMG1u1MxD0J0S_J1o2_H1o2D4E1 NucleonMG1u2MxD0J0S_J1o2_H1o2D4E1 NucleonMG1u3MxD0J0S_J1o2_H1o2D4E1 NucleonMHg1MxD0J0S_J3o2_H1o2D4E1 NucleonMHg1MxD0J0S_J3o2_H3o2D4E3 NucleonMHg1SxD1J1M_J1o2_H1o2D4E1 NucleonMHg1SxD1J1M_J3o2_H1o2D4E1 NucleonMHg1SxD1J1M_J5o2_H1o2D4E1 NucleonMHg1SxD2J0M_J3o2_H1o2D4E1 NucleonMHg1SxD2J1M_J1o2_H1o2D4E1 NucleonMHg1SxD2J2M_J1o2_H1o2D4E1 NucleonMHg1SxD2J2M_J3o2_H1o2D4E1 NucleonMHu1MxD0J0S_J3o2_H1o2D4E1 NucleonMHu1MxD0J0S_J3o2_H3o2D4E3"
@@ -527,6 +535,8 @@ $(
 		redstar_nnn="NucleonMG1g1MxD0J0S_J1o2_H1o2D3E1 NucleonMG1g1MxD1J1M_J1o2_H1o2D3E1 NucleonMG1g1MxD1J1M_J3o2_H1o2D3E1 NucleonMG1g1MxD2J0M_J1o2_H1o2D3E1 NucleonMG1g1MxD2J1A_J1o2_H1o2D3E1 NucleonMG1g1MxD2J1M_J1o2_H1o2D3E1 NucleonMG1g1MxD2J2M_J3o2_H1o2D3E1 NucleonMG1g1MxD2J2S_J3o2_H1o2D3E1 NucleonMG1g1MxD2J2S_J5o2_H1o2D3E1 NucleonMHg1SxD1J1M_J1o2_H1o2D3E1 NucleonMHg1SxD1J1M_J3o2_H1o2D3E1 NucleonMHg1SxD1J1M_J5o2_H1o2D3E1 NucleonMHg1SxD2J0M_J3o2_H1o2D3E1 NucleonMHg1SxD2J1M_J1o2_H1o2D3E1 NucleonMHg1SxD2J2M_J1o2_H1o2D3E1 NucleonMHg1SxD2J2M_J3o2_H1o2D3E1"
 		redstar_nm0="NucleonMG1g1MxD0J0S_J1o2_H1o2C4nm0E NucleonMG1g1MxD1J1M_J1o2_H1o2C4nm0E NucleonMG1g1MxD1J1M_J3o2_H1o2C4nm0E NucleonMG1g1MxD2J0M_J1o2_H1o2C4nm0E NucleonMG1g1MxD2J1A_J1o2_H1o2C4nm0E NucleonMG1g1MxD2J1M_J1o2_H1o2C4nm0E NucleonMG1g1MxD2J2M_J3o2_H1o2C4nm0E NucleonMG1g1MxD2J2S_J3o2_H1o2C4nm0E NucleonMG1g1MxD2J2S_J5o2_H1o2C4nm0E NucleonMHg1SxD1J1M_J1o2_H1o2C4nm0E NucleonMHg1SxD1J1M_J3o2_H1o2C4nm0E NucleonMHg1SxD1J1M_J5o2_H1o2C4nm0E NucleonMHg1SxD2J0M_J3o2_H1o2C4nm0E NucleonMHg1SxD2J1M_J1o2_H1o2C4nm0E NucleonMHg1SxD2J2M_J1o2_H1o2C4nm0E NucleonMHg1SxD2J2M_J3o2_H1o2C4nm0E"
 		redstar_nnm="NucleonMG1g1MxD0J0S_J1o2_H1o2C4nnmE NucleonMG1g1MxD1J1M_J1o2_H1o2C4nnmE NucleonMG1g1MxD1J1M_J3o2_H1o2C4nnmE NucleonMG1g1MxD2J0M_J1o2_H1o2C4nnmE NucleonMG1g1MxD2J1A_J1o2_H1o2C4nnmE NucleonMG1g1MxD2J1M_J1o2_H1o2C4nnmE NucleonMG1g1MxD2J2M_J3o2_H1o2C4nnmE NucleonMG1g1MxD2J2S_J3o2_H1o2C4nnmE NucleonMG1g1MxD2J2S_J5o2_H1o2C4nnmE NucleonMHg1SxD1J1M_J1o2_H1o2C4nnmE NucleonMHg1SxD1J1M_J3o2_H1o2C4nnmE NucleonMHg1SxD1J1M_J5o2_H1o2C4nnmE NucleonMHg1SxD2J0M_J3o2_H1o2C4nnmE NucleonMHg1SxD2J1M_J1o2_H1o2C4nnmE NucleonMHg1SxD2J2M_J1o2_H1o2C4nnmE NucleonMHg1SxD2J2M_J3o2_H1o2C4nnmE"
+
+		redstar_invert_max_cache=4
 	fi
 	redstar_insertion_operators="\
 fl_a0xDX__J0_A1
@@ -590,7 +600,7 @@ $(
 	redstar_max_tslides_baryon=4
 	redstar_minutes=240
 	redstar_slurm_nodes="6"
-	redstar_chroma_minutes="60"
+	redstar_chroma_minutes="120"
 	redstar_chroma_geometry="2 2 3 4"
 	redstar_transfer_back=nop
 
@@ -636,7 +646,7 @@ export SLURM_CPU_BIND=\"cores\"
 export SB_MPI_GPU=0
 export SB_CACHEGB_CPU=5
 #export SB_CACHEGB_GPU=60
-export REDSTAR_SB_MEM_GB=16
+export REDSTAR_SB_MEM_GB=4
 export MPICH_GPU_SUPPORT_ENABLED=1
 #export SB_MPI_NONBLOCK=0
 #export SB_NUM_GPUS_ON_NODE=1
@@ -655,7 +665,7 @@ ulimit -c 0
 BASH_INVOCATION_OPTIONS=
 srun_aggregate=nop
 max_jobs=25 # maximum jobs to be launched
-max_minutes=60 # maximum hours for a single job
+max_minutes=120 # maximum hours for a single job
 slurm_max_bundled_jobs=20000 # maximum bundled jobs in a slurm job
 
 #

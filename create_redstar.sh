@@ -414,6 +414,7 @@ chroma_corr_task() {
           <ensemble>${confsname}</ensemble>
           <max_vecs_in_contraction_for_baryons>${redstar_max_vecs_baryons}</max_vecs_in_contraction_for_baryons>
           <max_moms_in_contraction_for_baryons>${redstar_max_mom_baryon}</max_moms_in_contraction_for_baryons>
+          <max_invert_cache_items>${redstar_invert_max_cache}</max_invert_cache_items>
           <max_rhs>${prop_max_rhs}</max_rhs>
           <flavor_to_mass>
             <elem>
@@ -514,6 +515,8 @@ for ens in $ensembles; do
 	k_split $max_phases_per_job $phase_groups | while read phase_group ; do
 	phase_leader="`take_first $phase_group`"
 	phase_moms="$( word_moms_filtered_by_phases $phase_group )"
+	echo pdf=$( filter_moms_by_kind pdf $phase_moms )
+	echo gpd=$( filter_moms_by_kind gpd $phase_moms )
 	k_split $max_tseps_per_job $tsep_groups | while read tsep_group ; do
 		tsep_leader="`take_first $tsep_group`"
 		# Create a corr_graph job for each group of up to max_corr_per_job correlation functions,
@@ -521,6 +524,8 @@ for ens in $ensembles; do
 		# corr_graph.bin files for the single chroma task below
 		corr_graph_bins="$(
 		for mom_kind in pdf gpd ; do
+		max_moms_per_job="${max_pdf_moms_per_job}"
+		[ $mom_kind == gpd ] && max_moms_per_job="${max_gpd_moms_per_job}"
 		k_split $max_moms_per_job $( filter_moms_by_kind $mom_kind $phase_moms ) | while read this_all_moms ; do
 			mom_leader="`take_first $this_all_moms`"
 			combo_line=0

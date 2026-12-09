@@ -187,7 +187,7 @@ get_corr_lines() {
 # pdf_or_gpd momx0 momy0 momz0 momx1 momy1 momz1
 # Return pdf if the sink and source momenta are equal, and gpd otherwise
 pdf_or_gpd() {
-	if [ $(( ( $1 == $4 ) && ( $2 == $5 ) && ( $3 == $6 ) )) != 0 ] ; then
+	if [ $(( ( $1 == $4 ) && ( $2 == $5 ) && ( $3 == $6 ) && ( ($1 == 0)+($2 == 0)+($3==0) >= 2 ) )) != 0 ] ; then
 		echo pdf
 	else
 		echo gpd
