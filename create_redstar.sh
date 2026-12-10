@@ -517,14 +517,66 @@ for ens in $ensembles; do
 	phase_moms="$( word_moms_filtered_by_phases $phase_group )"
 	get_t_seps | while read tsep_group ; do
 		tsep_leader="`take_first $tsep_group`"
+
+		# Deciding the maximum cache
+		if [ x${redstar_invert_max_cache} == x ] ; then
+			if [ ${redstar_3pt} != yes -o "${tsep_group}" == ${do_2pt_on_tsep_group} ] ; then
+				if [ ${redstar_ops_with_upper_spiners} != yes ] ; then
+					use_redstar_invert_max_cache=1
+				else
+					use_redstar_invert_max_cache=2
+				fi
+			else
+				if [ ${redstar_ops_with_upper_spiners} != yes ] ; then
+					use_redstar_invert_max_cache=2
+				else
+					use_redstar_invert_max_cache=4
+				fi
+			fi
+		else
+			use_redstar_invert_max_cache="${redstar_invert_max_cache}"
+		fi
+
+		# Deciding the class
+		if [ ${redstar_3pt} != yes -o "${tsep_group}" == ${do_2pt_on_tsep_group} ] ; then
+			redstar_class=b0
+			redstar_max_mem_for_contractions="${redstar_max_mem_for_2pt_contractions_in_GiB}"
+		else
+			redstar_class=b1
+			redstar_max_mem_for_contractions="${redstar_max_mem_for_3pt_contractions_in_GiB}"
+		fi
+
+		# Deciding the kind of correlation functions in this tsep group and
+		# the maximum number of momenta per chroma slurm job
+		if [ ${redstar_3pt} != yes ] ; then
+			corr_types="2pt"
+			max_moms_per_slurm="${max_2pt_moms_per_slurm}"
+		elif [ "${tsep_group}" == ${do_2pt_on_tsep_group} ] ; then
+			if [ $do_2pt_together_with_3pt == yes ] ; then
+				corr_types="2pt 3pt"
+				max_moms_per_slurm="${max_3pt_moms_per_slurm}"
+			else
+				corr_types="2pt"
+				max_moms_per_slurm="${max_2pt_moms_per_slurm}"
+			fi
+		else
+			corr_types="3pt"
+			max_moms_per_slurm="${max_3pt_moms_per_slurm}"
+		fi
+		job_moms="$( filter_moms_by_type "$corr_types" $phase_moms )"
+		job_moms="$( filter_moms_by_kind pdf $job_moms ) $( filter_moms_by_kind gpd $job_moms )"
+		[ x${max_moms_per_slurm} == x ] && max_moms_per_slurm="$( num_args $job_moms )"
+
+		# Create a chroma slurm job for each group of up to max_moms_per_slurm momenta (pdfs first, then gpds)
+		k_split $max_moms_per_slurm $job_moms | while read slurm_moms ; do
 		# Create a corr_graph job for each group of up to max_corr_per_job correlation functions,
 		# with pdf and gpd momenta in different groups, and collect the names of all
-		# corr_graph.bin files for the single chroma task below
+		# corr_graph.bin files for the chroma task below
 		corr_graph_bins="$(
 		for mom_kind in pdf gpd ; do
 		max_moms_per_job="${max_pdf_moms_per_job}"
 		[ $mom_kind == gpd ] && max_moms_per_job="${max_gpd_moms_per_job}"
-		k_split $max_moms_per_job $( filter_moms_by_kind $mom_kind $phase_moms ) | while read this_all_moms ; do
+		k_split $max_moms_per_job $( filter_moms_by_kind $mom_kind $slurm_moms ) | while read this_all_moms ; do
 			mom_leader="`take_first $this_all_moms`"
 			combo_line=0
 			k_split $max_corr_per_job $( get_corr_lines $this_all_moms ) | while read insert_op_mom_combos ; do
@@ -595,37 +647,9 @@ EOF
 		corr_graph_bins="$( echo $corr_graph_bins )"
 		[ -z "$corr_graph_bins" ] && continue
 
-		# Deciding the maximum cache
-		if [ x${redstar_invert_max_cache} == x ] ; then
-			if [ ${redstar_3pt} != yes -o "${tsep_group}" == ${do_2pt_on_tsep_group} ] ; then
-				if [ ${redstar_ops_with_upper_spiners} != yes ] ; then
-					use_redstar_invert_max_cache=1
-				else
-					use_redstar_invert_max_cache=2
-				fi
-			else
-				if [ ${redstar_ops_with_upper_spiners} != yes ] ; then
-					use_redstar_invert_max_cache=2
-				else
-					use_redstar_invert_max_cache=4
-				fi
-			fi
-		else
-			use_redstar_invert_max_cache="${redstar_invert_max_cache}"
-		fi
-
-		# Deciding the class
-		if [ ${redstar_3pt} != yes -o "${tsep_group}" == ${do_2pt_on_tsep_group} ] ; then
-			redstar_class=b0
-			redstar_max_mem_for_contractions="${redstar_max_mem_for_2pt_contractions_in_GiB}"
-		else
-			redstar_class=b1
-			redstar_max_mem_for_contractions="${redstar_max_mem_for_3pt_contractions_in_GiB}"
-		fi
-
-		# Single chroma task processing all corr_graph.bin files (pdfs and gpds) of this phase and tsep group;
+		# Single chroma task processing all corr_graph.bin files (pdfs and gpds) of this group of momenta;
 		# the first momentum (pdfs first, then gpds) names the task and the corr file
-		mom_leader="`pdf_gpd_mom_leader $phase_moms`"
+		mom_leader="`pdf_gpd_mom_leader $slurm_moms`"
 		t_source="@T_SOURCE"
 		t_origin="@T_ORIGIN"
 		corr_file="`mom="${mom_leader//_/ }" insertion_op=0 tsep=$tsep_leader corr_file_name`"
@@ -702,6 +726,7 @@ class() {
 
 eval "\$@"
 EOF
+		done # slurm_moms
 	done # tsep_group
 	done # phase_group
 

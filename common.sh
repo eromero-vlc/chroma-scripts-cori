@@ -221,6 +221,20 @@ filter_moms_by_kind() {
 	done
 }
 
+# filter_moms_by_type "types" words...
+# Return the words (as returned by `word_moms_filtered_by_phases`) whose
+# corr type (2pt or 3pt) is one of the given types
+filter_moms_by_type() {
+	local types="$1"
+	local w t
+	shift
+	for w in "$@" ; do
+		for t in $types ; do
+			[ "$( get_type_from_corr_line ${w//\~/ } )" == "$t" ] && echo $w
+		done
+	done
+}
+
 # pdf_gpd_mom_leader words...
 # Return the first momentum word (pdfs first, then gpds) among words returned by `word_moms_filtered_by_phases`.
 # It names the single redstar chroma task and its corr file for a phase and tsep group

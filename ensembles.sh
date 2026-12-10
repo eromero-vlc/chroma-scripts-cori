@@ -19,6 +19,8 @@ ensemble0() {
 	max_gpd_moms_per_job=2000
 	max_gpd_moms_per_job=64
 	max_corr_per_job=100000
+	max_2pt_moms_per_slurm= # moms per chroma slurm job in the 2pt (tsep 0) group; empty = no limit
+	max_3pt_moms_per_slurm= # moms per chroma slurm job in each 3pt tsep group; empty = no limit
 	max_phases_per_job=1
 	max_tseps_per_job=1
 
