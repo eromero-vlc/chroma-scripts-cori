@@ -41,7 +41,7 @@ insertion_mom() {
 }
 
 get_ops() {
-	varname="redstar_`mom_letters $1 $2 $3`_`pdf_or_gpd $4 $5 $6 $7 $8 $9`"
+	varname="redstar_`mom_letters $@`"
 	echo "${!varname}"
 }
 
@@ -86,9 +86,9 @@ npoint_2pt() {
 	local momi="$2"
 	local phasej="$3"
 	local momj="$4"
-	for operatori in $( get_ops $momi $momi $momj ) ; do
-		for operatorj in $( get_ops $momj $momi $momj ) ; do
-			echo "
+	local operatorsi="$( get_ops $momi )"
+	local operatorsj="$( get_ops $momj )"
+	echo "
         <elem>
            <NPoint>
              <annotation>Sink</annotation>
@@ -110,7 +110,7 @@ npoint_2pt() {
                  <Op>
                    <Operators>
                      <elem>
-                       <name>$operatori</name>
+                       <name> $( for operatori in $operatorsi; do echo "<alt>$operatori</alt>"; done ) </name>
                        <mom_class>$( momtype $momi )</mom_class>
                      </elem>
                    </Operators>
@@ -139,7 +139,7 @@ npoint_2pt() {
                  <Op>
                    <Operators>
                      <elem>
-                       <name>$operatorj</name>
+                       <name> $( for operatori in $operatorsi; do echo "<alt>$operatori</alt>"; done ) </name>
                        <mom_class>$( momtype $momj )</mom_class>
                      </elem>
                    </Operators>
@@ -150,17 +150,15 @@ npoint_2pt() {
              </elem>
            </NPoint>
          </elem>"
-		done #operatorj
-	done #operatori
 }
 
 npoint_3pt() {
 	local phasingi="$1"
 	local momi="$2"
-	local operatorsi="$( get_ops $momi $momi $momj )"
+	local operatorsi="$( get_ops $momi )"
 	local phasingj="$3"
 	local momj="$4"
-	local operatorsj="$( get_ops $momj $momi $momj )"
+	local operatorsj="$( get_ops $momj )"
 	local momk="$( insertion_mom $momi $momj )"
 	local operatorsk="$5"
 	local t_seps="$6"
@@ -311,8 +309,8 @@ corr_graph() {
 						npoint_2pt "$phasei" "$momi" "$phasej" "$momj"
 					fi
 				done
-			elif [ $do_2pt_together_with_3pt == yes -o "$tseps" != $do_2pt_on_tsep_group ] ; then
-				npoint_3pt "$phasei" "$momi" "$phasej" "$momj" "$insertion_op" "$tseps" "$redstar_insertion_disps"
+			else
+				npoint_3pt "$phasei" "$momi" "$phasej" "$momj" "$insertion_op" "$( remove_from_args 0 $tseps )" "$redstar_insertion_disps"
 			fi
 		done
 	fi
@@ -514,13 +512,12 @@ for ens in $ensembles; do
 
 	k_split $max_phases_per_job $phase_groups | while read phase_group ; do
 	phase_leader="`take_first $phase_group`"
-	phase_moms="$( word_moms_filtered_by_phases $phase_group )"
 	get_t_seps | while read tsep_group ; do
 		tsep_leader="`take_first $tsep_group`"
 
 		# Deciding the maximum cache
 		if [ x${redstar_invert_max_cache} == x ] ; then
-			if [ ${redstar_3pt} != yes -o "${tsep_group}" == ${do_2pt_on_tsep_group} ] ; then
+			if [ ${redstar_3pt} != yes -o "${tsep_group}" == 0 ] ; then
 				if [ ${redstar_ops_with_upper_spiners} != yes ] ; then
 					use_redstar_invert_max_cache=1
 				else
@@ -538,7 +535,7 @@ for ens in $ensembles; do
 		fi
 
 		# Deciding the class
-		if [ ${redstar_3pt} != yes -o "${tsep_group}" == ${do_2pt_on_tsep_group} ] ; then
+		if [ ${redstar_3pt} != yes -o "${tsep_group}" == 0 ] ; then
 			redstar_class=b0
 			redstar_max_mem_for_contractions="${redstar_max_mem_for_2pt_contractions_in_GiB}"
 		else
@@ -546,47 +543,18 @@ for ens in $ensembles; do
 			redstar_max_mem_for_contractions="${redstar_max_mem_for_3pt_contractions_in_GiB}"
 		fi
 
-		# Deciding the kind of correlation functions in this tsep group and
-		# the maximum number of momenta per chroma slurm job
-		if [ ${redstar_3pt} != yes ] ; then
-			corr_types="2pt"
-			max_moms_per_slurm="${max_2pt_moms_per_slurm}"
-		elif [ "${tsep_group}" == ${do_2pt_on_tsep_group} ] ; then
-			if [ $do_2pt_together_with_3pt == yes ] ; then
-				corr_types="2pt 3pt"
-				max_moms_per_slurm="${max_3pt_moms_per_slurm}"
-			else
-				corr_types="2pt"
-				max_moms_per_slurm="${max_2pt_moms_per_slurm}"
-			fi
-		else
-			corr_types="3pt"
-			max_moms_per_slurm="${max_3pt_moms_per_slurm}"
-		fi
-		job_moms="$( filter_moms_by_type "$corr_types" $phase_moms )"
-		job_moms="$( filter_moms_by_kind pdf $job_moms ) $( filter_moms_by_kind gpd $job_moms )"
-		[ x${max_moms_per_slurm} == x ] && max_moms_per_slurm="$( num_args $job_moms )"
-
-		# Create a chroma slurm job for each group of up to max_moms_per_slurm momenta (pdfs first, then gpds)
-		k_split $max_moms_per_slurm $job_moms | while read slurm_moms ; do
-		# Create a corr_graph job for each group of up to max_corr_per_job correlation functions,
-		# with pdf and gpd momenta in different groups, and collect the names of all
-		# corr_graph.bin files for the chroma task below
-		corr_graph_bins="$(
-		for mom_kind in pdf gpd ; do
-		max_moms_per_job="${max_pdf_moms_per_job}"
-		[ $mom_kind == gpd ] && max_moms_per_job="${max_gpd_moms_per_job}"
-		k_split $max_moms_per_job $( filter_moms_by_kind $mom_kind $slurm_moms ) | while read this_all_moms ; do
+		k_split $max_moms_per_job $( word_moms_filtered_by_phases $phase_group ) | while read this_all_moms ; do
 			mom_leader="`take_first $this_all_moms`"
+			corr_graph_bins="$(
 			combo_line=0
-			k_split $max_corr_per_job $( get_corr_lines $this_all_moms ) | while read insert_op_mom_combos ; do
+			k_split $max_moms_per_corr $( get_corr_lines $this_all_moms ) | while read insert_op_mom_combos ; do
 				corr_graph_bin="${corr_runpath}/corr_graph_insop${combo_line}_m${mom_leader}_tsep${tsep_leader}.bin"
 				output="${corr_graph_bin}.out"
 				do_corr_fun="yes"
 				[ -f ${corr_graph_bin}.ops ] && [ "$( echo `cat ${corr_graph_bin}.ops` )" == "$( echo $insert_op_mom_combos )" ] && do_corr_fun="nop"
-				if [ $do_corr_fun == yes ] ; then
-					corr_graph "${corr_graph_bin}" "none" "-1" "${tsep_group}" $insert_op_mom_combos > ${corr_graph_bin}.xml
-					cat << EOF > ${corr_graph_bin}.sh
+					if [ $do_corr_fun == yes ] ; then
+						corr_graph "${corr_graph_bin}" "none" "-1" "${tsep_group}" $insert_op_mom_combos > ${corr_graph_bin}.xml
+						cat << EOF > ${corr_graph_bin}.sh
 $slurm_sbatch_prologue
 #SBATCH -o ${output}0
 #SBATCH -t $redstar_minutes
@@ -641,27 +609,22 @@ EOF
 				echo ${corr_graph_bin}
 				combo_line="$(( combo_line+1 ))"
 			done # insert_op_mom_combos
-		done # this_all_moms
-		done # mom_kind
-		)"
-		corr_graph_bins="$( echo $corr_graph_bins )"
-		[ -z "$corr_graph_bins" ] && continue
+			)"
+			corr_graph_bins="$( echo $corr_graph_bins )"
+			[ -z "$corr_graph_bins" ] && continue
 
-		# Single chroma task processing all corr_graph.bin files (pdfs and gpds) of this group of momenta;
-		# the first momentum (pdfs first, then gpds) names the task and the corr file
-		mom_leader="`pdf_gpd_mom_leader $slurm_moms`"
-		t_source="@T_SOURCE"
-		t_origin="@T_ORIGIN"
-		corr_file="`mom="${mom_leader//_/ }" insertion_op=0 tsep=$tsep_leader corr_file_name`"
-		mkdir -p `dirname ${corr_file}`
-		prefix="insop0_mf${mom_leader}_tsep${tsep_leader}"
-		job_runpath="$PWD/${tag}/conf_${cfg}"
-		output="$job_runpath/redstar_${prefix}_t${t_source}.out"
-		xml="$job_runpath/redstar_${prefix}_t${t_source}.sh.xml"
-		redstar_sh="redstar_${prefix}.sh.template"
-		echo ${redstar_sh} >> ${redstar_files}
-		echo creating $redstar_sh $redstar_chroma_minutes
-		cat << EOF > $template_runpath/${redstar_sh}
+			t_source="@T_SOURCE"
+			t_origin="@T_ORIGIN"
+			corr_file="`mom="${mom_leader//_/ }" insertion_op=0 tsep=$tsep_leader corr_file_name`"
+			mkdir -p `dirname ${corr_file}`
+			prefix="insop0_mf${mom_leader}_tsep${tsep_leader}"
+			job_runpath="$PWD/${tag}/conf_${cfg}"
+			output="$job_runpath/redstar_${prefix}_t${t_source}.out"
+			xml="$job_runpath/redstar_${prefix}_t${t_source}.sh.xml"
+			redstar_sh="redstar_${prefix}.sh.template"
+			echo ${redstar_sh} >> ${redstar_files}
+			echo creating $redstar_sh $redstar_chroma_minutes
+			cat << EOF > $template_runpath/${redstar_sh}
 $slurm_sbatch_prologue
 #SBATCH -o ${output}0
 #SBATCH -t $redstar_chroma_minutes
@@ -726,7 +689,7 @@ class() {
 
 eval "\$@"
 EOF
-		done # slurm_moms
+		done # this_all_moms
 	done # tsep_group
 	done # phase_group
 

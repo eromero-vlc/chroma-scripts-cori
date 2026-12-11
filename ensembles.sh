@@ -2,9 +2,24 @@
 
 . common.sh
 
-ensembles="ensemble0"
+ensembles="ensemble-pdfs-2pt ensemble-pdfs-3pt ensemble-gpds"
+
+ensemble-pdfs-2pt() {
+	ensemble0 pdfs 2pt
+}
+
+ensemble-pdfs-3pt() {
+	ensemble0 pdfs 3pt
+}
+
+ensemble-gpds() {
+	ensemble0 gpds all
+}
 
 ensemble0() {
+	ops_kind="$1"
+	corr_kind="$2"
+
 	# Tasks to run
 	run_eigs="nop"
 	run_discos="nop"
@@ -15,12 +30,13 @@ ensemble0() {
 	#run_redstar="nop"
 
 	onthefly_chroma_minutes=120
-	max_pdf_moms_per_job=4
-	max_gpd_moms_per_job=2000
-	max_gpd_moms_per_job=64
-	max_corr_per_job=100000
-	max_2pt_moms_per_slurm= # moms per chroma slurm job in the 2pt (tsep 0) group; empty = no limit
-	max_3pt_moms_per_slurm= # moms per chroma slurm job in each 3pt tsep group; empty = no limit
+	if [ $corr_kind == all -o $corr_kind == 3pt -o $ops_kind == gpds ] ; then
+		max_moms_per_job=10000
+		max_moms_per_corr=10000
+	else
+		max_moms_per_job=1
+		max_moms_per_corr=1
+	fi
 	max_phases_per_job=1
 	max_tseps_per_job=1
 
@@ -28,7 +44,7 @@ ensemble0() {
 	confsprefix="cl21_48_128_b6p5_m0p2070_m0p1750"
 	ensemble="cl21_48_128_b6p5_m0p2070_m0p1750"
 	confsname="cl21_48_128_b6p5_m0p2070_m0p1750"
-	tag="cl21_48_128_b6p5_m0p2070_m0p1750"
+	tag="cl21_48_128_b6p5_m0p2070_m0p1750-${ops_kind}-${corr_kind}"
 	#confs="`seq 4980 30 7630`"
 	#confs="`seq 1010 30 7630`"
 	confs="`seq 1010 30 4970` `seq 4980 30 7630`"
@@ -243,7 +259,8 @@ ensemble0() {
 	localpath="/dev/shm"
 
 	# Baryon options
-	redstar_op_bases=1
+	[ $ops_kind == pdfs ] && redstar_op_bases=4
+	[ $ops_kind == gpds ] && redstar_op_bases=1
 
 	# Disco options
 	disco_max_displacement=16
@@ -356,12 +373,14 @@ $(
 	redstar_nvec="$nvec"
 	redstar_tag="."
 	redstar_auto_phasing="0"
-	redstar_2pt="yes"
+	[ $corr_kind != 3pt ] && redstar_2pt="yes"
+	[ $corr_kind == 3pt ] && redstar_2pt="nop"
 	redstar_2pt_max_mom=9
 	redstar_2pt_moms="\
 "
-	redstar_3pt="yes"
-	redstar_3pt_snkmom_srcmom="\
+	[ $corr_kind != 2pt ] && redstar_3pt="yes"
+	[ $corr_kind == 2pt ] && redstar_3pt="nop"
+	[ $ops_kind == gpds ] && redstar_3pt_snkmom_srcmom="\
    5   0   1   4   0  -1
    3   0   1   1   0   1
    3   0  -1   2   0   0
@@ -474,6 +493,8 @@ $(
    0   1   6   0   0   6
    0   1   5   0   0   5
    0   1   4   0   0   4
+   0   0   0   0   0   0"
+	[ $ops_kind == pdfs ] && redstar_3pt_snkmom_srcmom="\
    0   0   9   0   0   9
    0   0   8   0   0   8
    0   0   7   0   0   7
@@ -503,25 +524,16 @@ $(
 	redstar_2pt_moms="$( echo "$redstar_2pt_moms" | auto_phase_moms )"
 	redstar_3pt_snkmom_srcmom="$( echo "$redstar_3pt_snkmom_srcmom" | auto_phase_moms )"
 	redstar_disco="nop" # contracting for disco
-	do_2pt_together_with_3pt=nop
+	[ $redstar_op_bases == 1 ] && do_2pt_together_with_3pt=yes
+	[ $redstar_op_bases != 1 ] && do_2pt_together_with_3pt=nop
+	
 	if [ $redstar_op_bases == 1 ]; then
-		redstar_000_gpd="NucleonMG1g1MxD0J0S_J1o2_G1g1"
-		redstar_n00_gpd="NucleonMG1g1MxD0J0S_J1o2_H1o2D4E1"
-		redstar_nn0_gpd="NucleonMG1g1MxD0J0S_J1o2_H1o2D2E"
-		redstar_nnn_gpd="NucleonMG1g1MxD0J0S_J1o2_H1o2D3E1"
-		redstar_nm0_gpd="NucleonMG1g1MxD0J0S_J1o2_H1o2C4nm0E"
-		redstar_nnm_gpd="NucleonMG1g1MxD0J0S_J1o2_H1o2C4nnmE"
-
-		redstar_000_pdf="NucleonMG1g1MxD0J0S_J1o2_G1g1"
-		redstar_000_pdf="NucleonMG1g1MxD0J0S_J1o2_G1g1 NucleonMG1g1MxD2J1M_J1o2_G1g1 NucleonMHg1SxD2J1M_J1o2_G1g1 NucleonMG1u3MxD0J0S_J1o2_G1u1"
-		redstar_n00_pdf="NucleonMG1g1MxD0J0S_J1o2_H1o2D4E1 NucleonMG1g1MxD2J1M_J1o2_H1o2D4E1 NucleonMHg1SxD2J1M_J1o2_H1o2D4E1 NucleonMHg1SxD1J1M_J3o2_H1o2D4E1"
-		redstar_nn0_pdf="NucleonMG1g1MxD0J0S_J1o2_H1o2D2E"
-		redstar_nnn_pdf="NucleonMG1g1MxD0J0S_J1o2_H1o2D3E1"
-		redstar_nm0_pdf="NucleonMG1g1MxD0J0S_J1o2_H1o2C4nm0E"
-		redstar_nnm_pdf="NucleonMG1g1MxD0J0S_J1o2_H1o2C4nnmE"
-
-		redstar_ops_with_upper_spiners="nop"
-		redstar_ops_with_upper_spiners="yes"
+		redstar_000="NucleonMG1g1MxD0J0S_J1o2_G1g1"
+		redstar_n00="NucleonMG1g1MxD0J0S_J1o2_H1o2D4E1"
+		redstar_nn0="NucleonMG1g1MxD0J0S_J1o2_H1o2D2E"
+		redstar_nnn="NucleonMG1g1MxD0J0S_J1o2_H1o2D3E1"
+		redstar_nm0="NucleonMG1g1MxD0J0S_J1o2_H1o2C4nm0E"
+		redstar_nnm="NucleonMG1g1MxD0J0S_J1o2_H1o2C4nnmE"
 	elif [ $redstar_op_bases == 3 ]; then
 		redstar_000="NucleonMG1g1MxD0J0S_J1o2_G1g1 NucleonMG1g1MxD2J1M_J1o2_G1g1 NucleonMHg1SxD2J1M_J1o2_G1g1"
 		redstar_n00="NucleonMG1g1MxD0J0S_J1o2_H1o2D4E1 NucleonMG1g1MxD2J1M_J1o2_H1o2D4E1 NucleonMHg1SxD2J1M_J1o2_H1o2D4E1"
@@ -529,8 +541,13 @@ $(
 		redstar_nnn="NucleonMG1g1MxD0J0S_J1o2_H1o2D3E1 NucleonMG1g1MxD2J1M_J1o2_H1o2D3E1 NucleonMHg1SxD2J1M_J1o2_H1o2D3E1"
 		redstar_nm0="NucleonMG1g1MxD0J0S_J1o2_H1o2C4nm0E NucleonMG1g1MxD2J1M_J1o2_H1o2C4nm0E NucleonMHg1SxD2J1M_J1o2_H1o2C4nm0E"
 		redstar_nnm="NucleonMG1g1MxD0J0S_J1o2_H1o2C4nnmE NucleonMG1g1MxD2J1M_J1o2_H1o2C4nnmE NucleonMHg1SxD2J1M_J1o2_H1o2C4nnmE"
-
-		redstar_ops_with_upper_spiners="yes"
+	elif [ $redstar_op_bases == 4 ]; then
+		redstar_000="NucleonMG1g1MxD0J0S_J1o2_G1g1 NucleonMG1g1MxD2J1M_J1o2_G1g1 NucleonMHg1SxD2J1M_J1o2_G1g1"
+		redstar_n00="NucleonMG1g1MxD0J0S_J1o2_H1o2D4E1 NucleonMG1g1MxD2J1M_J1o2_H1o2D4E1 NucleonMHg1SxD2J1M_J1o2_H1o2D4E1 NucleonMHg1SxD1J1M_J3o2_H1o2D4E1"
+		redstar_nn0="NucleonMG1g1MxD0J0S_J1o2_H1o2D2E NucleonMG1g1MxD2J1M_J1o2_H1o2D2E NucleonMHg1SxD2J1M_J1o2_H1o2D2E"
+		redstar_nnn="NucleonMG1g1MxD0J0S_J1o2_H1o2D3E1 NucleonMG1g1MxD2J1M_J1o2_H1o2D3E1 NucleonMHg1SxD2J1M_J1o2_H1o2D3E1"
+		redstar_nm0="NucleonMG1g1MxD0J0S_J1o2_H1o2C4nm0E NucleonMG1g1MxD2J1M_J1o2_H1o2C4nm0E NucleonMHg1SxD2J1M_J1o2_H1o2C4nm0E"
+		redstar_nnm="NucleonMG1g1MxD0J0S_J1o2_H1o2C4nnmE NucleonMG1g1MxD2J1M_J1o2_H1o2C4nnmE NucleonMHg1SxD2J1M_J1o2_H1o2C4nnmE"
 	else
 		redstar_000="NucleonMG1g1MxD0J0S_J1o2_G1g1 NucleonMG1g1MxD2J0M_J1o2_G1g1 NucleonMG1g1MxD2J0S_J1o2_G1g1 NucleonMG1g1MxD2J1A_J1o2_G1g1 NucleonMG1g1MxD2J1M_J1o2_G1g1 NucleonMG1g2MxD0J0S_J1o2_G1g1 NucleonMG1g3MxD0J0S_J1o2_G1g1 NucleonMG1u1MxD0J0S_J1o2_G1u1 NucleonMG1u2MxD0J0S_J1o2_G1u1 NucleonMG1u3MxD0J0S_J1o2_G1u1 NucleonMHg1MxD0J0S_J3o2_Hg1 NucleonMHg1SxD2J1M_J1o2_G1g1 NucleonMHg1SxD2J2M_J1o2_G1g1 NucleonMHu1MxD0J0S_J3o2_Hu1"
 		redstar_n00="NucleonMG1g1MxD0J0S_J1o2_H1o2D4E1 NucleonMG1g1MxD1J1M_J1o2_H1o2D4E1 NucleonMG1g1MxD1J1M_J3o2_H1o2D4E1 NucleonMG1g1MxD2J0M_J1o2_H1o2D4E1 NucleonMG1g1MxD2J1A_J1o2_H1o2D4E1 NucleonMG1g1MxD2J1M_J1o2_H1o2D4E1 NucleonMG1g1MxD2J2M_J3o2_H1o2D4E1 NucleonMG1g1MxD2J2S_J3o2_H1o2D4E1 NucleonMG1g1MxD2J2S_J5o2_H1o2D4E1 NucleonMG1g2MxD0J0S_J1o2_H1o2D4E1 NucleonMG1g3MxD0J0S_J1o2_H1o2D4E1 NucleonMG1u1MxD0J0S_J1o2_H1o2D4E1 NucleonMG1u2MxD0J0S_J1o2_H1o2D4E1 NucleonMG1u3MxD0J0S_J1o2_H1o2D4E1 NucleonMHg1MxD0J0S_J3o2_H1o2D4E1 NucleonMHg1MxD0J0S_J3o2_H3o2D4E3 NucleonMHg1SxD1J1M_J1o2_H1o2D4E1 NucleonMHg1SxD1J1M_J3o2_H1o2D4E1 NucleonMHg1SxD1J1M_J5o2_H1o2D4E1 NucleonMHg1SxD2J0M_J3o2_H1o2D4E1 NucleonMHg1SxD2J1M_J1o2_H1o2D4E1 NucleonMHg1SxD2J2M_J1o2_H1o2D4E1 NucleonMHg1SxD2J2M_J3o2_H1o2D4E1 NucleonMHu1MxD0J0S_J3o2_H1o2D4E1 NucleonMHu1MxD0J0S_J3o2_H3o2D4E3"
@@ -538,9 +555,11 @@ $(
 		redstar_nnn="NucleonMG1g1MxD0J0S_J1o2_H1o2D3E1 NucleonMG1g1MxD1J1M_J1o2_H1o2D3E1 NucleonMG1g1MxD1J1M_J3o2_H1o2D3E1 NucleonMG1g1MxD2J0M_J1o2_H1o2D3E1 NucleonMG1g1MxD2J1A_J1o2_H1o2D3E1 NucleonMG1g1MxD2J1M_J1o2_H1o2D3E1 NucleonMG1g1MxD2J2M_J3o2_H1o2D3E1 NucleonMG1g1MxD2J2S_J3o2_H1o2D3E1 NucleonMG1g1MxD2J2S_J5o2_H1o2D3E1 NucleonMHg1SxD1J1M_J1o2_H1o2D3E1 NucleonMHg1SxD1J1M_J3o2_H1o2D3E1 NucleonMHg1SxD1J1M_J5o2_H1o2D3E1 NucleonMHg1SxD2J0M_J3o2_H1o2D3E1 NucleonMHg1SxD2J1M_J1o2_H1o2D3E1 NucleonMHg1SxD2J2M_J1o2_H1o2D3E1 NucleonMHg1SxD2J2M_J3o2_H1o2D3E1"
 		redstar_nm0="NucleonMG1g1MxD0J0S_J1o2_H1o2C4nm0E NucleonMG1g1MxD1J1M_J1o2_H1o2C4nm0E NucleonMG1g1MxD1J1M_J3o2_H1o2C4nm0E NucleonMG1g1MxD2J0M_J1o2_H1o2C4nm0E NucleonMG1g1MxD2J1A_J1o2_H1o2C4nm0E NucleonMG1g1MxD2J1M_J1o2_H1o2C4nm0E NucleonMG1g1MxD2J2M_J3o2_H1o2C4nm0E NucleonMG1g1MxD2J2S_J3o2_H1o2C4nm0E NucleonMG1g1MxD2J2S_J5o2_H1o2C4nm0E NucleonMHg1SxD1J1M_J1o2_H1o2C4nm0E NucleonMHg1SxD1J1M_J3o2_H1o2C4nm0E NucleonMHg1SxD1J1M_J5o2_H1o2C4nm0E NucleonMHg1SxD2J0M_J3o2_H1o2C4nm0E NucleonMHg1SxD2J1M_J1o2_H1o2C4nm0E NucleonMHg1SxD2J2M_J1o2_H1o2C4nm0E NucleonMHg1SxD2J2M_J3o2_H1o2C4nm0E"
 		redstar_nnm="NucleonMG1g1MxD0J0S_J1o2_H1o2C4nnmE NucleonMG1g1MxD1J1M_J1o2_H1o2C4nnmE NucleonMG1g1MxD1J1M_J3o2_H1o2C4nnmE NucleonMG1g1MxD2J0M_J1o2_H1o2C4nnmE NucleonMG1g1MxD2J1A_J1o2_H1o2C4nnmE NucleonMG1g1MxD2J1M_J1o2_H1o2C4nnmE NucleonMG1g1MxD2J2M_J3o2_H1o2C4nnmE NucleonMG1g1MxD2J2S_J3o2_H1o2C4nnmE NucleonMG1g1MxD2J2S_J5o2_H1o2C4nnmE NucleonMHg1SxD1J1M_J1o2_H1o2C4nnmE NucleonMHg1SxD1J1M_J3o2_H1o2C4nnmE NucleonMHg1SxD1J1M_J5o2_H1o2C4nnmE NucleonMHg1SxD2J0M_J3o2_H1o2C4nnmE NucleonMHg1SxD2J1M_J1o2_H1o2C4nnmE NucleonMHg1SxD2J2M_J1o2_H1o2C4nnmE NucleonMHg1SxD2J2M_J3o2_H1o2C4nnmE"
-
-		redstar_ops_with_upper_spiners="yes"
 	fi
+
+	[ $redstar_op_bases == 1 ] && redstar_ops_with_upper_spiners="nop"
+	[ $redstar_op_bases != 1 ] && redstar_ops_with_upper_spiners="yes"
+
 	redstar_insertion_operators="\
 fl_a0xDX__J0_A1
 a_a0xDX__J0_A1
@@ -581,7 +600,7 @@ $(
 	}
 	corr_file_name() {
 		local prefix_path="auto_phasing_4p_${redstar_auto_phasing// /,}"
-		prefix_path_extra="_3pt_nvec${nvec}"
+		prefix_path_extra="_3pt_nvec${nvec}_${ops_kind}_{corr_kind}"
 		local tsep_extra=""
 		[ ${redstar_3pt} == yes ] && tsep_extra="_tsep${tsep}"
 		if [ x$cfg != xavg -a x$cfg != x ] ; then

@@ -12,6 +12,20 @@ take_first() {
 	echo ${1}
 }
 
+# remove_from_args
+# Return the arguments excepting the first one
+remove_from_args() {
+	if [ $# -lt 2 ] ; then
+		echo "not enough arguments" >&2
+		exit -1
+	fi
+	a="$1"
+	shift
+	for i in "$@" ; do
+		[ $i != $a ] && echo $i
+	done
+}
+
 # Return useful variables for grouping
 get_grouping_vars() {
 	# Set phase groups
@@ -197,49 +211,6 @@ get_corr_lines() {
 			done
 		fi
 	done
-}
-
-# pdf_or_gpd momx0 momy0 momz0 momx1 momy1 momz1
-# Return pdf if the sink and source momenta are equal, and gpd otherwise
-pdf_or_gpd() {
-	if [ $(( ( $1 == $4 ) && ( $2 == $5 ) && ( $3 == $6 ) && ( ($1 == 0)+($2 == 0)+($3==0) >= 2 ) )) != 0 ] ; then
-		echo pdf
-	else
-		echo gpd
-	fi
-}
-
-# filter_moms_by_kind kind words...
-# Return the words (as returned by `word_moms_filtered_by_phases`) whose
-# sink/source momenta are of the given kind, pdf or gpd (see `pdf_or_gpd`)
-filter_moms_by_kind() {
-	local kind="$1"
-	local w
-	shift
-	for w in "$@" ; do
-		[ "$( pdf_or_gpd $( get_mom_from_corr_line ${w//\~/ } ) )" == "$kind" ] && echo $w
-	done
-}
-
-# filter_moms_by_type "types" words...
-# Return the words (as returned by `word_moms_filtered_by_phases`) whose
-# corr type (2pt or 3pt) is one of the given types
-filter_moms_by_type() {
-	local types="$1"
-	local w t
-	shift
-	for w in "$@" ; do
-		for t in $types ; do
-			[ "$( get_type_from_corr_line ${w//\~/ } )" == "$t" ] && echo $w
-		done
-	done
-}
-
-# pdf_gpd_mom_leader words...
-# Return the first momentum word (pdfs first, then gpds) among words returned by `word_moms_filtered_by_phases`.
-# It names the single redstar chroma task and its corr file for a phase and tsep group
-pdf_gpd_mom_leader() {
-	take_first $( filter_moms_by_kind pdf "$@" ) $( filter_moms_by_kind gpd "$@" )
 }
 
 auto_phase_moms() {
