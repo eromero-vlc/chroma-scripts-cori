@@ -53,7 +53,7 @@ get_grouping_vars() {
 get_t_seps() {
 	if [ ${redstar_3pt} != yes ] ; then
 		echo $tsep_groups
-	elif [ $do_2pt_together_with_3pt != yes ] ; then
+	elif [ ${redstar_2pt} == yes -a $do_2pt_together_with_3pt != yes ] ; then
 		echo 0
 		k_split $max_tseps_per_job $tsep_groups
 	else

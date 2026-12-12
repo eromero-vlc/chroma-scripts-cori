@@ -3,6 +3,7 @@
 . common.sh
 
 ensembles="ensemble-pdfs-2pt ensemble-pdfs-3pt ensemble-gpds"
+ensembles="ensemble-gpds"
 
 ensemble-pdfs-2pt() {
 	ensemble0 pdfs 2pt
@@ -30,11 +31,14 @@ ensemble0() {
 	#run_redstar="nop"
 
 	onthefly_chroma_minutes=120
-	if [ $corr_kind == all -o $corr_kind == 3pt -o $ops_kind == gpds ] ; then
+	if [ $ops_kind == gpds ] ; then
 		max_moms_per_job=10000
 		max_moms_per_corr=10000
+	elif [ $corr_kind == 3pt ] ; then
+		max_moms_per_job=10000
+		max_moms_per_corr=16
 	else
-		max_moms_per_job=1
+		max_moms_per_job=3
 		max_moms_per_corr=1
 	fi
 	max_phases_per_job=1
@@ -600,7 +604,7 @@ $(
 	}
 	corr_file_name() {
 		local prefix_path="auto_phasing_4p_${redstar_auto_phasing// /,}"
-		prefix_path_extra="_3pt_nvec${nvec}_${ops_kind}_{corr_kind}"
+		prefix_path_extra="_3pt_nvec${nvec}_${ops_kind}_${corr_kind}"
 		local tsep_extra=""
 		[ ${redstar_3pt} == yes ] && tsep_extra="_tsep${tsep}"
 		if [ x$cfg != xavg -a x$cfg != x ] ; then
@@ -620,7 +624,7 @@ $(
 	redstar_max_vecs_baryons=8
 	redstar_max_mom_baryon=10000
 	redstar_max_tslides_baryon=4
-	redstar_max_mem_for_2pt_contractions_in_GiB=16
+	redstar_max_mem_for_2pt_contractions_in_GiB=10
 	redstar_max_mem_for_3pt_contractions_in_GiB=4
 	redstar_minutes=240
 	redstar_slurm_nodes="6"
