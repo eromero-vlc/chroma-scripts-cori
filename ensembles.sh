@@ -3,7 +3,7 @@
 . common.sh
 
 ensembles="ensemble-pdfs-2pt ensemble-pdfs-3pt ensemble-gpds"
-ensembles="ensemble-gpds"
+#ensembles="ensemble-gpds"
 
 ensemble-pdfs-2pt() {
 	ensemble0 pdfs 2pt
@@ -45,37 +45,38 @@ ensemble0() {
 	max_tseps_per_job=1
 
 	# Ensemble properties
-	confsprefix="cl21_48_128_b6p5_m0p2070_m0p1750"
-	ensemble="cl21_48_128_b6p5_m0p2070_m0p1750"
-	confsname="cl21_48_128_b6p5_m0p2070_m0p1750"
-	tag="cl21_48_128_b6p5_m0p2070_m0p1750-${ops_kind}-${corr_kind}"
-	#confs="`seq 4980 30 7630`"
-	#confs="`seq 1010 30 7630`"
-	confs="`seq 1010 30 4970` `seq 4980 30 7630`"
-	confs="1010"
-	confs="${confs//1250/}"
-	s_size=48 # lattice spatial size
-	t_size=128 # lattice temporal size
+	confsprefix="cl21_32_64_b6p3_m0p2350_m0p2050"
+	ensemble="cl21_32_64_b6p3_m0p2350_m0p2050"
+	confsname="cl21_32_64_b6p3_m0p2350_m0p2050"
+	tag="cl21_32_64_b6p3_m0p2350_m0p2050-${ops_kind}-${corr_kind}"
+	confs="`seq 1000 10 4500`"
+	confs=1000
+	confs="`seq 1000 10 1500`"
+	confs="`seq 1510 10 2000`"
+	confs="`seq 2010 10 2500`"
+	confs="${confs//1920/}"
+	s_size=32 # lattice spatial size
+	t_size=64 # lattice temporal size
 
 	# configuration filename
 	lime_file_name() { echo "${confspath}/${confsprefix}/cfgs/${confsname}_cfg_${cfg}.lime"; }
 
 	# Colorvecs options
-	max_nvec=512  # colorvecs to compute
-	nvec=128  # colorvecs to use
+	max_nvec=128  # colorvecs to compute
+	nvec=64  # colorvecs to use
 	eigs_smear_rho=0.08 # smearing factor
 	eigs_smear_steps=10 # smearing steps
 	# colorvec filename
-	colorvec_file_name() { echo "${confspath}/${confsprefix}/eigs_mod/${confsname}.3d.eigs.n${max_nvec}.mod${cfg}"; }
-	eigs_slurm_nodes=4
-	eigs_chroma_geometry="1 1 1 32"
+	colorvec_file_name() { echo "${confspath}/${confsprefix}/eigs_mod/${confsname}.3d.eigs.mod${cfg}"; }
+	eigs_slurm_nodes=1
+	eigs_chroma_geometry="1 1 1 8"
 	eigs_chroma_minutes=20
 
 	# Props options
-	t_sources="0 32 64 96"
+	t_sources="0 16 32 48"
 	#t_sources="0"
-	prop_mass="-0.2070"
-	prop_clov="1.170082389372972"
+	prop_mass="-0.2350"
+	prop_clov="1.20536588031793"
 	prop_mass_label="U${prop_mass}"
 	prop_max_rhs=4
 	prop_inv="
@@ -255,8 +256,8 @@ ensemble0() {
 	"
 
 	# Genprops options
-	gprop_t_seps="`seq 8 2 16`"
-	gprop_t_seps="8 16"
+	gprop_t_seps="`seq 4 1 12`"
+	#gprop_t_seps="4 12"
 	gprop_max_tslices_in_contraction=1
 	gprop_max_mom_in_contraction=1
 	#localpath="/tmp"
@@ -376,7 +377,7 @@ $(
 	redstar_t_corr=32 # Number of time slices
 	redstar_nvec="$nvec"
 	redstar_tag="."
-	redstar_auto_phasing="0"
+	redstar_auto_phasing="2"
 	[ $corr_kind != 3pt ] && redstar_2pt="yes"
 	[ $corr_kind == 3pt ] && redstar_2pt="nop"
 	redstar_2pt_max_mom=9
@@ -385,122 +386,124 @@ $(
 	[ $corr_kind != 2pt ] && redstar_3pt="yes"
 	[ $corr_kind == 2pt ] && redstar_3pt="nop"
 	[ $ops_kind == gpds ] && redstar_3pt_snkmom_srcmom="\
-   5   0   1   4   0  -1
-   3   0   1   1   0   1
-   3   0  -1   2   0   0
-   3   0  -1   0   0  -1
-   2   2   6   0   0   5
-   2   2   5   1   0   6
-   2   2   5   0   0   4
-   2   2   4   1   0   6
-   2   2   1   0   0   1
-   2   2   1   0   0   0
-   2   1   2   0  -1   1
-   2   1   1   0   0   1
-   2   0   6   1   0   6
-   2   0   6   1  -1   4
-   2   0   5   1   0   5
-   2   0   5   1   0   1
-   2   0   4   1   0   4
-   2   0   2   1   0   0
-   2   0   2   0   0   1
-   2   0   2   0   0   0
-   2   0   1   0   0   1
-   2   0   1   0   0   0
-   2   0   0   0   0   2
-   2   0  -1   1   0   0
-   2   0  -1   1   0  -4
-   2   0  -2   1   0  -1
-   2   0  -2   1   0  -3
-   2  -2   5   1  -1   6
-   2  -2   4   1  -1   5
-   1   2  -1   0   1   0
-   1   1   6   1   0   6
-   1   1   6   0   1   6
-   1   1   6   0   0   6
-   1   1   6   0   0   5
-   1   1   6   0  -1   6
-   1   1   6   0  -1   5
-   1   1   6  -1  -1   6
-   1   1   6  -1  -1   5
-   1   1   5   1   0   5
-   1   1   5   0   1   5
-   1   1   5   0   0   5
-   1   1   5   0   0   4
-   1   1   5   0  -1   5
-   1   1   5   0  -1   4
-   1   1   5  -1  -1   5
-   1   1   4   1   0   4
-   1   1   4   0   1   4
-   1   1   4   0   0   6
-   1   1   4   0   0   4
-   1   1   4   0  -1   4
-   1   1   4  -1  -1   4
-   1   1   2   0   0   5
-   1   1   2   0   0   4
-   1   1   2   0   0   3
-   1   1   2   0   0   1
-   1   1   2   0  -1   3
-   1   1   2   0  -1   1
-   1   1   1   0   0   3
-   1   1   1   0   0   2
-   1   1   1   0  -1   3
-   1   1   1   0  -1   2
-   1   1   1   0  -1   1
-   1   1   1  -1  -1   1
-   1   1   0   0  -1   1
-   1   1  -2   1   0  -4
-   1   1  -2  -1   0  -4
-   1   1  -4  -1   0  -6
-   1   0   6   0   0   6                                                                                  
-   1   0   6   0   0   5
-   1   0   6   0   0   4
-   1   0   6   0   0   2
-   1   0   6  -1   0   6
-   1   0   6  -1   0   5
-   1   0   6  -1   0   4
-   1   0   5   0   0   5
-   1   0   5   0   0   4
-   1   0   5   0   0   2
-   1   0   5  -1   0   5
-   1   0   5  -1   0   4
-   1   0   5  -1   0   2
-   1   0   4   0   0   4
-   1   0   4   0   0   2
-   1   0   4   0   0   1
-   1   0   4  -1   0   4
-   1   0   4  -1   0   2
-   1   0   3   0   1   2
-   1   0   3   0   1   1
-   1   0   3   0   0   2
-   1   0   3   0   0   1
-   1   0   3  -1   1   2
-   1   0   3  -1   1   1
-   1   0   3  -1   0   2
-   1   0   3  -1   0   1
-   1   0   2   0   0   6
-   1   0   2   0   0   5
-   1   0   2   0   0   3
-   1   0   2  -1   0   3
-   1   0   2  -1   0   0
-   1   0   1   0   1   3
-   1   0   1   0   0   4
-   1   0   1   0   0   3
-   1   0   1  -1   2   2
-   1   0   1  -1   0   3
-   1   0   1  -1   0   2
-   1   0   1  -1   0   1
-   1   0   0  -1   0   2
-   1   0  -1   0   2  -2
-   1  -2   2   0  -2   5
-   1  -2   0   0   0   1
-   0   1   6   0   0   6
-   0   1   5   0   0   5
-   0   1   4   0   0   4
+        0 1 -2 0 0 -2
+	0 1 -2 0 0 -1
+	0 1 -2 0 0 0
+	0 1 -1 0 0 -2
+	0 1 -1 0 0 -1
+	0 1 -1 0 0 0
+	0 1 0 0 0 -2
+	0 1 0 0 0 -1
+	0 1 0 0 0 1
+	0 1 0 0 0 2
+	0 1 1 0 0 0
+	0 1 1 0 0 1
+	0 1 1 0 0 2
+	0 1 2 0 0 0
+	0 1 2 0 0 1
+	0 1 2 0 0 2
+	1 0 -2 0 0 -2
+	1 0 -1 0 0 -1
+	1 0 1 0 0 1
+	1 0 2 0 0 2
+	1 1 -2 0 0 -2
+	1 1 -2 0 0 -1
+	1 1 -2 0 0 0
+	1 1 -2 0 1 -2
+	1 1 -2 1 0 -1
+	1 1 -2 1 0 0
+	1 1 -1 0 0 -2
+	1 1 -1 0 0 -1
+	1 1 -1 0 0 0
+	1 1 -1 0 1 -1
+	1 1 -1 1 0 -2
+	1 1 -1 1 0 0
+	1 1 0 0 0 -2
+	1 1 0 0 0 -1
+	1 1 0 0 0 1
+	1 1 0 0 0 2
+	1 1 0 1 0 -2
+	1 1 0 1 0 -1
+	1 1 0 1 0 1
+	1 1 0 1 0 2
+	1 1 1 0 0 0
+	1 1 1 0 0 1
+	1 1 1 0 0 2
+	1 1 1 0 1 1
+	1 1 1 1 0 0
+	1 1 1 1 0 2
+	1 1 2 0 0 0
+	1 1 2 0 0 1
+	1 1 2 0 0 2
+	1 1 2 0 1 2
+	1 1 2 1 0 0
+	1 1 2 1 0 1
+	2 0 -2 0 0 -1
+	2 0 -2 0 0 0
+	2 0 -2 1 0 -2
+	2 0 -1 0 0 -2
+	2 0 -1 0 0 0
+	2 0 -1 1 0 -1
+	2 0 0 0 0 -2
+	2 0 0 0 0 -1
+	2 0 0 0 0 1
+	2 0 0 0 0 2
+	2 0 1 0 0 0
+	2 0 1 0 0 2
+	2 0 1 1 0 1
+	2 0 2 0 0 0
+	2 0 2 0 0 1
+	2 0 2 1 0 2
+	2 1 -2 0 1 -1
+	2 1 -2 0 1 0
+	2 1 -2 1 0 -2
+	2 1 -2 1 0 -1
+	2 1 -2 1 0 0
+	2 1 -2 1 1 -2
+	2 1 -2 2 0 -2
+	2 1 -2 2 0 -1
+	2 1 -2 2 0 0
+	2 1 -1 0 1 -2
+	2 1 -1 0 1 0
+	2 1 -1 1 0 -2
+	2 1 -1 1 0 -1
+	2 1 -1 1 0 0
+	2 1 -1 1 1 -1
+	2 1 -1 2 0 -2
+	2 1 -1 2 0 -1
+	2 1 -1 2 0 0
+	2 1 0 0 1 -2
+	2 1 0 0 1 -1
+	2 1 0 0 1 1
+	2 1 0 0 1 2
+	2 1 0 1 0 -2
+	2 1 0 1 0 -1
+	2 1 0 1 0 1
+	2 1 0 1 0 2
+	2 1 0 2 0 -2
+	2 1 0 2 0 -1
+	2 1 0 2 0 1
+	2 1 0 2 0 2
+	2 1 1 0 1 0
+	2 1 1 0 1 2
+	2 1 1 1 0 0
+	2 1 1 1 0 1
+	2 1 1 1 0 2
+	2 1 1 1 1 1
+	2 1 1 2 0 0
+	2 1 1 2 0 1
+	2 1 1 2 0 2
+	2 1 2 0 1 0
+	2 1 2 0 1 1
+	2 1 2 1 0 0
+	2 1 2 1 0 1
+	2 1 2 1 0 2
+	2 1 2 1 1 2
+	2 1 2 2 0 0
+	2 1 2 2 0 1
+	2 1 2 2 0 2
    0   0   0   0   0   0"
 	[ $ops_kind == pdfs ] && redstar_3pt_snkmom_srcmom="\
-   0   0   9   0   0   9
-   0   0   8   0   0   8
    0   0   7   0   0   7
    0   0   6   0   0   6
    0   0   5   0   0   5
@@ -627,9 +630,9 @@ $(
 	redstar_max_mem_for_2pt_contractions_in_GiB=10
 	redstar_max_mem_for_3pt_contractions_in_GiB=4
 	redstar_minutes=240
-	redstar_slurm_nodes="6"
+	redstar_slurm_nodes="1"
 	redstar_chroma_minutes="120"
-	redstar_chroma_geometry="2 2 3 4"
+	redstar_chroma_geometry="1 1 2 4"
 	redstar_transfer_back=nop
 
 	globus_check_dirs="${confspath}/${confsprefix}/corr-none"
@@ -692,7 +695,7 @@ ulimit -c 0
 
 BASH_INVOCATION_OPTIONS=
 srun_aggregate=nop
-max_jobs=25 # maximum jobs to be launched
+max_jobs=60 # maximum jobs to be launched
 max_minutes=120 # maximum hours for a single job
 slurm_max_bundled_jobs=20000 # maximum bundled jobs in a slurm job
 
