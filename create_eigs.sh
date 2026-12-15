@@ -87,7 +87,7 @@ pre() {
 }
 
 run() {
-	. environ
+	environ
 	pre
 	$( my_srun $output $chroma -i $runpath/eigs.sh.xml -geom $eigs_chroma_geometry $chroma_extra_args )
 }
