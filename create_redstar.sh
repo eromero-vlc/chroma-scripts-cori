@@ -5,7 +5,7 @@ source ensembles.sh
 num_zeros_mom() {
 	local n=0
 	for i in $@; do
-		[ "$i" == 0 ] && n="$(( n+1 ))"
+		[ $(( $i == 0 )) != 0 ] && n="$(( n+1 ))"
 	done
 	echo $n
 }
@@ -34,6 +34,14 @@ mom_letters() {
 	done
 }
 
+mom_minus() {
+	if [ $# != 6 ]; then
+		echo "mom_minus should get six args"  >&2
+		exit 1
+	fi
+	echo $(( $1 - $4 )) $(( $2 - $5 )) $(( $3 - $6 ))
+}
+
 insertion_mom() {
 	echo "$@" | while read momix momiy momiz momjx momjy momjz; do
 		echo "$(( momix - momjx )) $(( momiy - momjy )) $(( momiz - momjz ))"
@@ -42,6 +50,12 @@ insertion_mom() {
 
 get_ops() {
 	varname="redstar_`mom_letters $@`"
+	echo "${!varname}"
+}
+
+get_comp_ops() {
+	echo get_comp_ops $@ >&2
+	varname="redstar_comp_`mom_letters $@`"
 	echo "${!varname}"
 }
 
@@ -81,14 +95,100 @@ operator_twoI() {
 	esac
 }
 
+op_nuc() {
+	local phase="$1"
+	local mom="$2"
+	echo op_nuc phase=$phase mom=$mom >&2
+	echo "
+                 <Op>
+                   <Operators>
+                     <elem>
+                       <name>$( for operatori in $( get_ops $mom ); do echo "<alt>$operatori</alt>"; done )</name>
+                       <mom_class>$( momtype $mom )</mom_class>
+                       <phasings>
+                         <elem>$phase</elem>
+                       </phasings>
+                     </elem>
+                   </Operators>
+                   <CGs>
+                   </CGs>
+                 </Op>"
+}
+
+op_comp() {
+	local phase="$1"
+	local mom="$2"
+	echo op_comp phase=$phase mom=$mom >&2
+	local wiggle_mom="$2"
+	local irrep=""
+	if [ $( mom_letters $mom ) == 000 ] ; then
+		wiggle_mom="0 0 1"
+		irrep="G1g,1"
+	else
+		if [ $( mom_letters $mom ) != n00 ] ; then
+			echo "unsupported mom for composite operators" 2>&1
+			exit -1
+		fi
+		irrep="D4E1,1"
+	fi
+	echo "
+                 <Op>
+                   <Operators>"
+	(
+		echo "$( mom_minus $mom $wiggle_mom )" "$wiggle_mom"
+		echo "$wiggle_mom" "$( mom_minus $mom $wiggle_mom )"
+	) | while read mx ; do
+		local mom_nuc="$( get_sink $mx )"
+		local mom_other="$( get_source $mx )"
+		echo mom_nuc=$mom_nuc mom_other=$mom_other >&2
+		echo "<alt>
+                     <elem>
+                       <name>$( for operatori in $( get_ops $mom_nuc ); do echo "<alt>$operatori</alt>"; done )</name>
+                       <mom_class>$( momtype_signed $mom_nuc )</mom_class>
+                       <phasings>
+                         <elem>$phase</elem>
+                       </phasings>
+                     </elem>
+                     <elem>
+                       <name>$( for operatori in $( get_comp_ops $mom_other ); do echo "<alt>$operatori</alt>"; done )</name>
+                       <mom_class>$( momtype_signed $mom_other )</mom_class>
+                       <phasings>
+                         <elem>$phase</elem>
+                       </phasings>
+                     </elem>
+                   </alt>"
+	done
+	echo "
+                   </Operators>
+                   <CGs>
+                     <elem>
+                       <left>1</left>
+                       <right>2</right>
+                       <target>
+                         <slot>12</slot>
+                         <F>2,1</F>
+                         <irrep>${irrep}</irrep>
+                         <mom_class>$( momtype_signed $mom )</mom_class>
+                       </target>
+                     </elem>
+                   </CGs>
+                 </Op>"
+}
+
 npoint_2pt() {
 	local phasei="$1"
 	local momi="$2"
 	local phasej="$3"
 	local momj="$4"
-	local operatorsi="$( get_ops $momi )"
-	local operatorsj="$( get_ops $momj )"
-	echo "
+	(
+		[ $redstar_2pt_nuc == yes ] && echo op_nuc op_nuc
+		[ $redstar_2pt_comp == yes ] && echo op_nuc op_comp
+		[ $redstar_2pt_comp == yes ] && echo op_comp op_nuc
+		[ $redstar_2pt_comp == yes ] && echo op_comp op_comp
+	) | while read funi funj ; do
+		echo doing $funi "$phasei" "$momi" >&2
+		echo doing $funj "$phasej" "$momj" >&2
+		echo "
         <elem>
            <NPoint>
              <annotation>Sink</annotation>
@@ -106,17 +206,7 @@ npoint_2pt() {
                    <mom>$momi</mom>
                    <row>1</row>
                  </irmom>
-                 <phasing>$phasei</phasing>
-                 <Op>
-                   <Operators>
-                     <elem>
-                       <name> $( for operatori in $operatorsi; do echo "<alt>$operatori</alt>"; done ) </name>
-                       <mom_class>$( momtype $momi )</mom_class>
-                     </elem>
-                   </Operators>
-                   <CGs>
-                   </CGs>
-                 </Op>
+		$( $funi "$phasei" "$momi" )
                </Irrep>
              </elem>
 
@@ -135,39 +225,30 @@ npoint_2pt() {
                    <row>1</row>
                    <mom>$momj</mom>
                  </irmom>
-                 <phasing>$phasej</phasing>
-                 <Op>
-                   <Operators>
-                     <elem>
-                       <name> $( for operatori in $operatorsi; do echo "<alt>$operatori</alt>"; done ) </name>
-                       <mom_class>$( momtype $momj )</mom_class>
-                     </elem>
-                   </Operators>
-                   <CGs>
-                   </CGs>
-                 </Op>
+		$( $funj "$phasej" "$momj" )
                </Irrep>
              </elem>
            </NPoint>
          </elem>"
+	done
 }
 
 npoint_3pt() {
 	local phasingi="$1"
 	local momi="$2"
-	local operatorsi="$( get_ops $momi )"
 	local phasingj="$3"
 	local momj="$4"
-	local operatorsj="$( get_ops $momj )"
 	local momk="$( insertion_mom $momi $momj )"
 	local operatorsk="$5"
 	local t_seps="$6"
 	local disps="$7"
-	local momtypei="$( momtype $momi )"
-	local momtypej="$( momtype $momj )"
-	local momtypek="$( momtype $momk )"
-	for operatork in $operatorsk; do
-		echo "
+	(
+		[ $redstar_3pt_nuc == yes ] && echo op_nuc op_nuc
+		[ $redstar_3pt_comp == yes ] && echo op_nuc op_comp
+		[ $redstar_3pt_comp == yes ] && echo op_comp op_nuc
+	) | while read funi funj ; do
+		for operatork in $operatorsk; do
+			echo "
          <elem>
            <NPoint>
              <annotation>Sink</annotation>
@@ -185,17 +266,7 @@ npoint_3pt() {
                    <row> $( for rowi in 1 2; do echo -n "<alt>$rowi</alt>"; done ) </row>
                    <mom>$momi</mom>
                  </irmom>
-                 <phasing>$phasingi</phasing>
-                 <Op>
-                   <Operators>
-                     <elem>
-                       <name> $( for operatori in $operatorsi; do echo "<alt>$operatori</alt>"; done ) </name>
-                       <mom_class>$momtypei</mom_class>
-                     </elem>
-                   </Operators>
-                   <CGs>
-                   </CGs>
-                 </Op>
+		$( $funi "$phasei" "$momi" )
                </Irrep>
              </elem>
 
@@ -218,7 +289,7 @@ npoint_3pt() {
                    <Operators>
                      <elem>
                        <name>${operatork}</name>
-                       <mom_class>$momtypek</mom_class>
+                       <mom_class>$( momtype $momk )</mom_class>
                        <disp_list>$( echo "$disps" | while read disp_prefix disp_list; do [ x${disp_prefix}x != xx ] && echo "<alt>$disp_list</alt>"; done ) </disp_list>
                      </elem>
                    </Operators>
@@ -243,22 +314,13 @@ npoint_3pt() {
                    <row> $( for rowj in 1 2; do echo -n "<alt>$rowj</alt>"; done ) </row>
                    <mom>$momj</mom>
                  </irmom>
-                 <phasing>$phasingj</phasing>
-                 <Op>
-                   <Operators>
-                     <elem>
-                       <name> $( for operatorj in $operatorsj; do echo "<alt>$operatorj</alt>"; done ) </name>
-                       <mom_class>$momtypej</mom_class>
-                     </elem>
-                   </Operators>
-                   <CGs>
-                   </CGs>
-                 </Op>
+		 $( $funj "$phasej" "$momj" )
                </Irrep>
              </elem>
            </NPoint>
          </elem>"
-	done #operatork
+		done #operatork
+	done # funi funj
 }
 
 corr_graph() {

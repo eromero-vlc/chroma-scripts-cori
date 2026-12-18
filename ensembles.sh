@@ -3,7 +3,7 @@
 . common.sh
 
 ensembles="ensemble-pdfs-2pt ensemble-pdfs-3pt ensemble-gpds"
-#ensembles="ensemble-gpds"
+ensembles="ensemble-pdfs-3pt"
 
 ensemble-pdfs-2pt() {
 	ensemble0 pdfs 2pt
@@ -266,6 +266,7 @@ ensemble0() {
 	# Baryon options
 	[ $ops_kind == pdfs ] && redstar_op_bases=4
 	[ $ops_kind == gpds ] && redstar_op_bases=1
+	redstar_op_bases=1
 
 	# Disco options
 	disco_max_displacement=16
@@ -380,11 +381,15 @@ $(
 	redstar_auto_phasing="2"
 	[ $corr_kind != 3pt ] && redstar_2pt="yes"
 	[ $corr_kind == 3pt ] && redstar_2pt="nop"
+	redstar_2pt_nuc="nop"
+	redstar_2pt_comp="yes"
 	redstar_2pt_max_mom=9
 	redstar_2pt_moms="\
 "
 	[ $corr_kind != 2pt ] && redstar_3pt="yes"
 	[ $corr_kind == 2pt ] && redstar_3pt="nop"
+	redstar_3pt_nuc="nop"
+	redstar_3pt_comp="yes"
 	[ $ops_kind == gpds ] && redstar_3pt_snkmom_srcmom="\
         0 1 -2 0 0 -2
 	0 1 -2 0 0 -1
@@ -563,6 +568,9 @@ $(
 		redstar_nm0="NucleonMG1g1MxD0J0S_J1o2_H1o2C4nm0E NucleonMG1g1MxD1J1M_J1o2_H1o2C4nm0E NucleonMG1g1MxD1J1M_J3o2_H1o2C4nm0E NucleonMG1g1MxD2J0M_J1o2_H1o2C4nm0E NucleonMG1g1MxD2J1A_J1o2_H1o2C4nm0E NucleonMG1g1MxD2J1M_J1o2_H1o2C4nm0E NucleonMG1g1MxD2J2M_J3o2_H1o2C4nm0E NucleonMG1g1MxD2J2S_J3o2_H1o2C4nm0E NucleonMG1g1MxD2J2S_J5o2_H1o2C4nm0E NucleonMHg1SxD1J1M_J1o2_H1o2C4nm0E NucleonMHg1SxD1J1M_J3o2_H1o2C4nm0E NucleonMHg1SxD1J1M_J5o2_H1o2C4nm0E NucleonMHg1SxD2J0M_J3o2_H1o2C4nm0E NucleonMHg1SxD2J1M_J1o2_H1o2C4nm0E NucleonMHg1SxD2J2M_J1o2_H1o2C4nm0E NucleonMHg1SxD2J2M_J3o2_H1o2C4nm0E"
 		redstar_nnm="NucleonMG1g1MxD0J0S_J1o2_H1o2C4nnmE NucleonMG1g1MxD1J1M_J1o2_H1o2C4nnmE NucleonMG1g1MxD1J1M_J3o2_H1o2C4nnmE NucleonMG1g1MxD2J0M_J1o2_H1o2C4nnmE NucleonMG1g1MxD2J1A_J1o2_H1o2C4nnmE NucleonMG1g1MxD2J1M_J1o2_H1o2C4nnmE NucleonMG1g1MxD2J2M_J3o2_H1o2C4nnmE NucleonMG1g1MxD2J2S_J3o2_H1o2C4nnmE NucleonMG1g1MxD2J2S_J5o2_H1o2C4nnmE NucleonMHg1SxD1J1M_J1o2_H1o2C4nnmE NucleonMHg1SxD1J1M_J3o2_H1o2C4nnmE NucleonMHg1SxD1J1M_J5o2_H1o2C4nnmE NucleonMHg1SxD2J0M_J3o2_H1o2C4nnmE NucleonMHg1SxD2J1M_J1o2_H1o2C4nnmE NucleonMHg1SxD2J2M_J1o2_H1o2C4nnmE NucleonMHg1SxD2J2M_J3o2_H1o2C4nnmE"
 	fi
+
+	redstar_comp_000="pion_pionxD0_J0__J0_A1 fl_a0xD0_J0__J0_A1"
+	redstar_comp_n00="pion_pionxD0_J0__J0_H0D4A2 fl_a0xD0_J0__J0_H0D4A1"
 
 	[ $redstar_op_bases == 1 ] && redstar_ops_with_upper_spiners="nop"
 	[ $redstar_op_bases != 1 ] && redstar_ops_with_upper_spiners="yes"

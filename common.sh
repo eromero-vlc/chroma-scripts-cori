@@ -122,6 +122,21 @@ momtype() {
 	for i in $@; do echo $i; done | tr -d '-' | sort -nr | tr '\n' ' '
 }
 
+# Return a canonized version of a momentum for redstar
+momtype_signed() {
+	if [ $# != 3 ]; then
+		echo "momtype_signed: expected three numbers" >&2
+		echo 1
+	fi
+	local a=$1 b=$2 c=$3 tmp
+
+	if (( 10#${a#[-+]} > 10#${b#[-+]} )); then tmp=$a; a=$b; b=$tmp; fi
+	if (( 10#${b#[-+]} > 10#${c#[-+]} )); then tmp=$b; b=$c; c=$tmp; fi
+	if (( 10#${a#[-+]} > 10#${b#[-+]} )); then tmp=$a; a=$b; b=$tmp; fi
+	
+	echo "$a $b $c"
+}
+
 # mom_fly momx0 momy0 momz0 [momx1 momy1 momz1] 
 # Return a canonical direction of mom0 - mom1 and the phasing
 mom_fly() {
