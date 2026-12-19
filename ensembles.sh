@@ -3,7 +3,11 @@
 . common.sh
 
 ensembles="ensemble-pdfs-2pt ensemble-pdfs-3pt ensemble-gpds"
-ensembles="ensemble-gpds"
+#ensembles="ensemble-eigs"
+
+ensemble-eigs() {
+	ensemble0 eigs dummy
+}
 
 ensemble-pdfs-2pt() {
 	ensemble0 pdfs 2pt
@@ -22,13 +26,15 @@ ensemble0() {
 	corr_kind="$2"
 
 	# Tasks to run
-	run_eigs="nop"
-	run_discos="nop"
-	run_redstar="yes"
-
-	#run_eigs="yes"
-	#run_discos="nop"
-	#run_redstar="nop"
+	if [ $ops_kind != eigs ] ; then
+		run_eigs="nop"
+		run_discos="nop"
+		run_redstar="yes"
+	else
+		run_eigs="yes"
+		run_discos="nop"
+		run_redstar="nop"
+	fi
 
 	onthefly_chroma_minutes=120
 	if [ $ops_kind == gpds ] ; then
@@ -41,7 +47,7 @@ ensemble0() {
 		max_moms_per_job=3
 		max_moms_per_corr=1
 	fi
-	max_phases_per_job=1
+	max_phases_per_job=100
 	max_tseps_per_job=1
 
 	# Ensemble properties
@@ -53,6 +59,7 @@ ensemble0() {
 	#confs="`seq 1010 30 7630`"
 	confs="`seq 1010 30 4970` `seq 4980 30 7630`"
 	confs="1010"
+	confs="`seq 1010 30 2000`"
 	confs="${confs//1250/}"
 	s_size=48 # lattice spatial size
 	t_size=128 # lattice temporal size
@@ -67,8 +74,8 @@ ensemble0() {
 	eigs_smear_steps=10 # smearing steps
 	# colorvec filename
 	colorvec_file_name() { echo "${confspath}/${confsprefix}/eigs_mod/${confsname}.3d.eigs.n${max_nvec}.mod${cfg}"; }
-	eigs_slurm_nodes=4
-	eigs_chroma_geometry="1 1 1 32"
+	eigs_slurm_nodes=6
+	eigs_chroma_geometry="1 1 3 16"
 	eigs_chroma_minutes=20
 
 	# Props options
@@ -263,6 +270,7 @@ ensemble0() {
 	localpath="/dev/shm"
 
 	# Baryon options
+	redstar_op_bases=1
 	[ $ops_kind == pdfs ] && redstar_op_bases=4
 	[ $ops_kind == gpds ] && redstar_op_bases=1
 
@@ -376,7 +384,7 @@ $(
 	redstar_t_corr=32 # Number of time slices
 	redstar_nvec="$nvec"
 	redstar_tag="."
-	redstar_auto_phasing="0"
+	redstar_auto_phasing="1"
 	[ $corr_kind != 3pt ] && redstar_2pt="yes"
 	[ $corr_kind == 3pt ] && redstar_2pt="nop"
 	redstar_2pt_max_mom=9
@@ -626,7 +634,7 @@ $(
 	redstar_max_tslides_baryon=4
 	redstar_max_mem_for_2pt_contractions_in_GiB=10
 	redstar_max_mem_for_3pt_contractions_in_GiB=4
-	redstar_minutes=240
+	redstar_minutes=120
 	redstar_slurm_nodes="6"
 	redstar_chroma_minutes="120"
 	redstar_chroma_geometry="2 2 3 4"
@@ -639,8 +647,8 @@ $(
 # SLURM configuration for eigs, props, genprops, baryons and mesons
 #
 
-chromaform="$HOME/work/chromaform"
-chroma="$chromaform/install/chroma-sp-quda-qdp-jit-double-nd4-cmake-redstardl-superbblas-hip-next/bin/chroma"
+chromaform="$HOME/proj-shared/eloy/chromaform"
+chroma="$chromaform/install/chroma-quda-qdp-jit-double-nd4-cmake-redstardl-superbblas-hip/bin/chroma"
 chroma_extra_args="-pool-max-alloc 0 -pool-max-alignment 512 -temp-files-path /tmp"
 
 redstar="$chromaform/install/redstar-colorvec-hadron-cpu-adat-superbblas"
@@ -659,8 +667,8 @@ slurm_procs_per_node=8
 slurm_cores_per_node=56
 slurm_gpus_per_node=8
 slurm_sbatch_prologue="#!/bin/bash
-#SBATCH -A c1816207 --exclusive
-#SBATCH --constraint=MI250
+#SBATCH -A NPH122
+#SBATCH -p batch
 #SBATCH --threads-per-core=1
 #SBATCH --gres=gpu:8
 #SBATCH --gpu-bind=none --tasks-per-node=8"
@@ -692,7 +700,7 @@ ulimit -c 0
 
 BASH_INVOCATION_OPTIONS=
 srun_aggregate=nop
-max_jobs=25 # maximum jobs to be launched
+max_jobs=15 # maximum jobs to be launched
 max_minutes=120 # maximum hours for a single job
 slurm_max_bundled_jobs=20000 # maximum bundled jobs in a slurm job
 
@@ -701,7 +709,7 @@ slurm_max_bundled_jobs=20000 # maximum bundled jobs in a slurm job
 #
 # NOTE: we try to recreate locally the directory structure at jlab; please give consistent paths
 
-confspath="$HOME/work"
+confspath="$HOME/proj-shared/eloy"
 this_ep="36d521b3-c182-4071-b7d5-91db5d380d42:scratch/"  # frontier
 jlab_ep="a2f9c453-2bb6-4336-919d-f195efcf327b:~/qcd/cache/isoClover/b6p3/" # jlab#gw2
 jlab_local="/cache/isoClover/b6p3"
